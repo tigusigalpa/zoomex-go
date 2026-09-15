@@ -1,5 +1,9 @@
 # Zoomex Go Client - API Reference
 
+## Compatibility status
+
+The Market, Trade, Position, and Wallet Balance methods use the currently documented Zoomex V3 routes. Public orderbook subscriptions use Zoomex V5 WebSocket endpoints because the V3 public channel is retired. The exported `AssetService` remains a legacy surface and is not verified against the current API: asset operations now use a separate V1 signing scheme and changed request/response contracts.
+
 ## Table of Contents
 
 - [Client Configuration](#client-configuration)
@@ -249,19 +253,17 @@ leverage, err := client.Position.SetLeverage(ctx, &zoomex.SetLeverageRequest{
 })
 ```
 
-### SwitchIsolated
+### SetMarginMode
 
-Switch between isolated and cross margin.
+Set the account-wide isolated or cross margin mode.
 
 ```go
-switched, err := client.Position.SwitchIsolated(ctx, &zoomex.SwitchIsolatedRequest{
-    Category:     zoomex.CategoryLinear,
-    Symbol:       "BTCUSDT",
-    TradeMode:    zoomex.MarginModeIsolated,
-    BuyLeverage:  "10",
-    SellLeverage: "10",
+result, err := client.Position.SetMarginMode(ctx, &zoomex.SetMarginModeRequest{
+    SetMarginMode: zoomex.MarginModeIsolated,
 })
 ```
+
+`SwitchIsolated` remains as a source-compatible wrapper. `SetRiskLimit` is retired by Zoomex; call `ConfirmNewRiskLimit` after the exchange has marked a position reduce-only.
 
 ### SetTradingStop
 
@@ -285,17 +287,9 @@ Get wallet balance.
 
 ```go
 balance, err := client.Account.GetWalletBalance(ctx, &zoomex.GetWalletBalanceRequest{
-    AccountType: zoomex.AccountTypeContract,
+    AccountType: zoomex.AccountTypeUnified,
     Coin:        "USDT", // Optional
 })
-```
-
-### GetUpgradeStatus
-
-Get account upgrade status.
-
-```go
-status, err := client.Account.GetUpgradeStatus(ctx)
 ```
 
 ## Asset Service
@@ -377,7 +371,7 @@ ws := zoomex.NewWebSocket(
 Subscribe to orderbook updates (public).
 
 ```go
-err := ws.SubscribeOrderbook("BTCUSDT", func(data *zoomex.OrderbookData) {
+err := ws.SubscribeOrderbookWithCategory(zoomex.CategoryLinear, "BTCUSDT", func(data *zoomex.OrderbookData) {
     fmt.Printf("Orderbook: %+v\n", data)
 })
 ```
@@ -466,6 +460,7 @@ const (
     TimeInForceGTC TimeInForce = "GTC"  // Good Till Cancel
     TimeInForceIOC TimeInForce = "IOC"  // Immediate or Cancel
     TimeInForceFOK TimeInForce = "FOK"  // Fill or Kill
+    TimeInForcePostOnly TimeInForce = "PostOnly"
 )
 ```
 
@@ -537,7 +532,10 @@ if err != nil {
 API errors include the error code and message from Zoomex:
 
 ```go
-// Error format: "API error: code=<retCode>, msg=<retMsg>"
+var apiErr *zoomex.APIError
+if errors.As(err, &apiErr) {
+    fmt.Println(apiErr.RetCode, apiErr.RetMsg)
+}
 ```
 
 ## Context Support
@@ -565,4 +563,4 @@ result, err := client.Market.GetTickers(ctx, req)
 
 - [Zoomex API Documentation](https://zoomexglobal.github.io/docs/v3/intro)
 - [GitHub Repository](https://github.com/tigusigalpa/zoomex-go)
-- [Examples Directory](./examples/)
+- [Examples Directory](./examples)

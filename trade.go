@@ -11,21 +11,34 @@ type TradeService struct {
 }
 
 type PlaceOrderRequest struct {
-	Category    Category    `json:"category"`
-	Symbol      string      `json:"symbol"`
-	Side        OrderSide   `json:"side"`
-	OrderType   OrderType   `json:"orderType"`
-	Qty         string      `json:"qty"`
-	Price       string      `json:"price,omitempty"`
-	TimeInForce TimeInForce `json:"timeInForce,omitempty"`
-	OrderLinkID string      `json:"orderLinkId,omitempty"`
-	ReduceOnly  bool        `json:"reduceOnly,omitempty"`
-	CloseOnTrigger bool     `json:"closeOnTrigger,omitempty"`
-	TakeProfit  string      `json:"takeProfit,omitempty"`
-	StopLoss    string      `json:"stopLoss,omitempty"`
-	TpTriggerBy string      `json:"tpTriggerBy,omitempty"`
-	SlTriggerBy string      `json:"slTriggerBy,omitempty"`
-	PositionIdx int         `json:"positionIdx,omitempty"`
+	Category              Category    `json:"category"`
+	Symbol                string      `json:"symbol"`
+	Side                  OrderSide   `json:"side"`
+	OrderType             OrderType   `json:"orderType"`
+	Qty                   string      `json:"qty"`
+	Price                 string      `json:"price,omitempty"`
+	MarketUnit            string      `json:"marketUnit,omitempty"`
+	SlippageToleranceType string      `json:"slippageToleranceType,omitempty"`
+	SlippageTolerance     string      `json:"slippageTolerance,omitempty"`
+	TriggerDirection      int         `json:"triggerDirection,omitempty"`
+	OrderFilter           string      `json:"orderFilter,omitempty"`
+	TriggerPrice          string      `json:"triggerPrice,omitempty"`
+	TriggerBy             string      `json:"triggerBy,omitempty"`
+	TimeInForce           TimeInForce `json:"timeInForce,omitempty"`
+	OrderLinkID           string      `json:"orderLinkId,omitempty"`
+	ReduceOnly            bool        `json:"reduceOnly,omitempty"`
+	CloseOnTrigger        bool        `json:"closeOnTrigger,omitempty"`
+	TakeProfit            string      `json:"takeProfit,omitempty"`
+	StopLoss              string      `json:"stopLoss,omitempty"`
+	TpTriggerBy           string      `json:"tpTriggerBy,omitempty"`
+	SlTriggerBy           string      `json:"slTriggerBy,omitempty"`
+	SmpType               string      `json:"smpType,omitempty"`
+	TpSlMode              TpSlMode    `json:"tpslMode,omitempty"`
+	TpLimitPrice          string      `json:"tpLimitPrice,omitempty"`
+	SlLimitPrice          string      `json:"slLimitPrice,omitempty"`
+	TpOrderType           OrderType   `json:"tpOrderType,omitempty"`
+	SlOrderType           OrderType   `json:"slOrderType,omitempty"`
+	PositionIdx           int         `json:"positionIdx,omitempty"`
 }
 
 type PlaceOrderResponse struct {
@@ -56,6 +69,7 @@ type CancelOrderRequest struct {
 	Symbol      string   `json:"symbol"`
 	OrderID     string   `json:"orderId,omitempty"`
 	OrderLinkID string   `json:"orderLinkId,omitempty"`
+	OrderFilter string   `json:"orderFilter,omitempty"`
 }
 
 type CancelOrderResponse struct {
@@ -64,15 +78,16 @@ type CancelOrderResponse struct {
 }
 
 type GetOpenOrdersRequest struct {
-	Category    Category    `json:"category"`
-	Symbol      string      `json:"symbol,omitempty"`
-	BaseCoin    string      `json:"baseCoin,omitempty"`
-	SettleCoin  string      `json:"settleCoin,omitempty"`
-	OrderID     string      `json:"orderId,omitempty"`
-	OrderLinkID string      `json:"orderLinkId,omitempty"`
-	OrderFilter string      `json:"orderFilter,omitempty"`
-	Limit       int         `json:"limit,omitempty"`
-	Cursor      string      `json:"cursor,omitempty"`
+	Category    Category `json:"category"`
+	Symbol      string   `json:"symbol,omitempty"`
+	BaseCoin    string   `json:"baseCoin,omitempty"`
+	SettleCoin  string   `json:"settleCoin,omitempty"`
+	OrderID     string   `json:"orderId,omitempty"`
+	OrderLinkID string   `json:"orderLinkId,omitempty"`
+	OrderFilter string   `json:"orderFilter,omitempty"`
+	OpenOnly    int      `json:"openOnly,omitempty"`
+	Limit       int      `json:"limit,omitempty"`
+	Cursor      string   `json:"cursor,omitempty"`
 }
 
 type OpenOrdersResponse struct {
@@ -121,10 +136,12 @@ type Order struct {
 }
 
 type CancelAllOrdersRequest struct {
-	Category   Category `json:"category"`
-	Symbol     string   `json:"symbol,omitempty"`
-	BaseCoin   string   `json:"baseCoin,omitempty"`
-	SettleCoin string   `json:"settleCoin,omitempty"`
+	Category      Category `json:"category"`
+	Symbol        string   `json:"symbol,omitempty"`
+	BaseCoin      string   `json:"baseCoin,omitempty"`
+	SettleCoin    string   `json:"settleCoin,omitempty"`
+	OrderFilter   string   `json:"orderFilter,omitempty"`
+	StopOrderType string   `json:"stopOrderType,omitempty"`
 }
 
 type CancelAllOrdersResponse struct {
@@ -213,6 +230,27 @@ func (s *TradeService) PlaceOrder(ctx context.Context, req *PlaceOrderRequest) (
 	if req.Price != "" {
 		params["price"] = req.Price
 	}
+	if req.MarketUnit != "" {
+		params["marketUnit"] = req.MarketUnit
+	}
+	if req.SlippageToleranceType != "" {
+		params["slippageToleranceType"] = req.SlippageToleranceType
+	}
+	if req.SlippageTolerance != "" {
+		params["slippageTolerance"] = req.SlippageTolerance
+	}
+	if req.TriggerDirection != 0 {
+		params["triggerDirection"] = req.TriggerDirection
+	}
+	if req.OrderFilter != "" {
+		params["orderFilter"] = req.OrderFilter
+	}
+	if req.TriggerPrice != "" {
+		params["triggerPrice"] = req.TriggerPrice
+	}
+	if req.TriggerBy != "" {
+		params["triggerBy"] = req.TriggerBy
+	}
 	if req.TimeInForce != "" {
 		params["timeInForce"] = req.TimeInForce
 	}
@@ -224,6 +262,24 @@ func (s *TradeService) PlaceOrder(ctx context.Context, req *PlaceOrderRequest) (
 	}
 	if req.CloseOnTrigger {
 		params["closeOnTrigger"] = req.CloseOnTrigger
+	}
+	if req.SmpType != "" {
+		params["smpType"] = req.SmpType
+	}
+	if req.TpSlMode != "" {
+		params["tpslMode"] = req.TpSlMode
+	}
+	if req.TpLimitPrice != "" {
+		params["tpLimitPrice"] = req.TpLimitPrice
+	}
+	if req.SlLimitPrice != "" {
+		params["slLimitPrice"] = req.SlLimitPrice
+	}
+	if req.TpOrderType != "" {
+		params["tpOrderType"] = req.TpOrderType
+	}
+	if req.SlOrderType != "" {
+		params["slOrderType"] = req.SlOrderType
 	}
 	if req.TakeProfit != "" {
 		params["takeProfit"] = req.TakeProfit
@@ -241,7 +297,7 @@ func (s *TradeService) PlaceOrder(ctx context.Context, req *PlaceOrderRequest) (
 		params["positionIdx"] = req.PositionIdx
 	}
 
-	resp, err := s.client.doRequest(ctx, "POST", "/v3/private/order/create", params, true)
+	resp, err := s.client.doRequest(ctx, "POST", "/cloud/trade/v3/order/create", params, true)
 	if err != nil {
 		return nil, err
 	}
@@ -285,7 +341,7 @@ func (s *TradeService) AmendOrder(ctx context.Context, req *AmendOrderRequest) (
 		params["slTriggerBy"] = req.SlTriggerBy
 	}
 
-	resp, err := s.client.doRequest(ctx, "POST", "/v3/private/order/amend", params, true)
+	resp, err := s.client.doRequest(ctx, "POST", "/cloud/trade/v3/order/amend", params, true)
 	if err != nil {
 		return nil, err
 	}
@@ -310,8 +366,11 @@ func (s *TradeService) CancelOrder(ctx context.Context, req *CancelOrderRequest)
 	if req.OrderLinkID != "" {
 		params["orderLinkId"] = req.OrderLinkID
 	}
+	if req.OrderFilter != "" {
+		params["orderFilter"] = req.OrderFilter
+	}
 
-	resp, err := s.client.doRequest(ctx, "POST", "/v3/private/order/cancel", params, true)
+	resp, err := s.client.doRequest(ctx, "POST", "/cloud/trade/v3/order/cancel", params, true)
 	if err != nil {
 		return nil, err
 	}
@@ -347,6 +406,9 @@ func (s *TradeService) GetOpenOrders(ctx context.Context, req *GetOpenOrdersRequ
 	if req.OrderFilter != "" {
 		params["orderFilter"] = req.OrderFilter
 	}
+	if req.OpenOnly != 0 {
+		params["openOnly"] = req.OpenOnly
+	}
 	if req.Limit > 0 {
 		params["limit"] = req.Limit
 	}
@@ -354,7 +416,7 @@ func (s *TradeService) GetOpenOrders(ctx context.Context, req *GetOpenOrdersRequ
 		params["cursor"] = req.Cursor
 	}
 
-	resp, err := s.client.doRequest(ctx, "GET", "/v3/private/order/list", params, true)
+	resp, err := s.client.doRequest(ctx, "GET", "/cloud/trade/v3/order/realtime", params, true)
 	if err != nil {
 		return nil, err
 	}
@@ -381,8 +443,14 @@ func (s *TradeService) CancelAllOrders(ctx context.Context, req *CancelAllOrders
 	if req.SettleCoin != "" {
 		params["settleCoin"] = req.SettleCoin
 	}
+	if req.OrderFilter != "" {
+		params["orderFilter"] = req.OrderFilter
+	}
+	if req.StopOrderType != "" {
+		params["stopOrderType"] = req.StopOrderType
+	}
 
-	resp, err := s.client.doRequest(ctx, "POST", "/v3/private/order/cancel-all", params, true)
+	resp, err := s.client.doRequest(ctx, "POST", "/cloud/trade/v3/order/cancel-all", params, true)
 	if err != nil {
 		return nil, err
 	}
@@ -431,7 +499,7 @@ func (s *TradeService) GetOrderHistory(ctx context.Context, req *GetOrderHistory
 		params["cursor"] = req.Cursor
 	}
 
-	resp, err := s.client.doRequest(ctx, "GET", "/v3/private/order/list-history", params, true)
+	resp, err := s.client.doRequest(ctx, "GET", "/cloud/trade/v3/order/history", params, true)
 	if err != nil {
 		return nil, err
 	}
@@ -477,7 +545,7 @@ func (s *TradeService) GetTradeHistory(ctx context.Context, req *GetTradeHistory
 		params["cursor"] = req.Cursor
 	}
 
-	resp, err := s.client.doRequest(ctx, "GET", "/v3/private/execution/list", params, true)
+	resp, err := s.client.doRequest(ctx, "GET", "/cloud/trade/v3/execution/list", params, true)
 	if err != nil {
 		return nil, err
 	}

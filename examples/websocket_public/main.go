@@ -14,7 +14,7 @@ func main() {
 		zoomex.WithTestnet(true),
 	)
 
-	err := ws.SubscribeOrderbook("BTCUSDT", func(data *zoomex.OrderbookData) {
+	err := ws.SubscribeOrderbookWithCategory(zoomex.CategoryLinear, "BTCUSDT", func(data *zoomex.OrderbookData) {
 		fmt.Printf("\n=== Orderbook Update ===\n")
 		fmt.Printf("Symbol: %s\n", data.Symbol)
 		fmt.Printf("Update ID: %d\n", data.UpdateID)

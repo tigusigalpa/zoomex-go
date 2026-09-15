@@ -20,17 +20,17 @@ type WalletBalanceResponse struct {
 }
 
 type WalletBalance struct {
-	AccountType            AccountType `json:"accountType"`
-	AccountLTV             string      `json:"accountLTV"`
-	AccountIMRate          string      `json:"accountIMRate"`
-	AccountMMRate          string      `json:"accountMMRate"`
-	TotalEquity            string      `json:"totalEquity"`
-	TotalWalletBalance     string      `json:"totalWalletBalance"`
-	TotalMarginBalance     string      `json:"totalMarginBalance"`
-	TotalAvailableBalance  string      `json:"totalAvailableBalance"`
-	TotalPerpUPL           string      `json:"totalPerpUPL"`
-	TotalInitialMargin     string      `json:"totalInitialMargin"`
-	TotalMaintenanceMargin string      `json:"totalMaintenanceMargin"`
+	AccountType            AccountType   `json:"accountType"`
+	AccountLTV             string        `json:"accountLTV"`
+	AccountIMRate          string        `json:"accountIMRate"`
+	AccountMMRate          string        `json:"accountMMRate"`
+	TotalEquity            string        `json:"totalEquity"`
+	TotalWalletBalance     string        `json:"totalWalletBalance"`
+	TotalMarginBalance     string        `json:"totalMarginBalance"`
+	TotalAvailableBalance  string        `json:"totalAvailableBalance"`
+	TotalPerpUPL           string        `json:"totalPerpUPL"`
+	TotalInitialMargin     string        `json:"totalInitialMargin"`
+	TotalMaintenanceMargin string        `json:"totalMaintenanceMargin"`
 	Coin                   []CoinBalance `json:"coin"`
 }
 
@@ -69,7 +69,7 @@ func (s *AccountService) GetWalletBalance(ctx context.Context, req *GetWalletBal
 		params["coin"] = req.Coin
 	}
 
-	resp, err := s.client.doRequest(ctx, "GET", "/v3/private/account/wallet/balance", params, true)
+	resp, err := s.client.doRequest(ctx, "GET", "/cloud/trade/v3/account/wallet-balance", params, true)
 	if err != nil {
 		return nil, err
 	}
@@ -83,15 +83,5 @@ func (s *AccountService) GetWalletBalance(ctx context.Context, req *GetWalletBal
 }
 
 func (s *AccountService) GetUpgradeStatus(ctx context.Context) (*GetUpgradeStatusResponse, error) {
-	resp, err := s.client.doRequest(ctx, "GET", "/v3/private/account/upgrade-to-uta", nil, true)
-	if err != nil {
-		return nil, err
-	}
-
-	var result GetUpgradeStatusResponse
-	if err := json.Unmarshal(resp.Result, &result); err != nil {
-		return nil, fmt.Errorf("failed to unmarshal upgrade status response: %w", err)
-	}
-
-	return &result, nil
+	return nil, fmt.Errorf("GetUpgradeStatus is not available in the current Zoomex V3 API")
 }

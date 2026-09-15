@@ -25,14 +25,15 @@ type GetKlineRequest struct {
 }
 
 type KlineResponse struct {
-	Category Category `json:"category"`
-	Symbol   string   `json:"symbol"`
+	Category Category   `json:"category"`
+	Symbol   string     `json:"symbol"`
 	List     [][]string `json:"list"`
 }
 
 type GetInstrumentsInfoRequest struct {
 	Category Category `json:"category"`
 	Symbol   string   `json:"symbol,omitempty"`
+	Status   string   `json:"status,omitempty"`
 	BaseCoin string   `json:"baseCoin,omitempty"`
 	Limit    int      `json:"limit,omitempty"`
 	Cursor   string   `json:"cursor,omitempty"`
@@ -70,8 +71,8 @@ type Instrument struct {
 		QtyStep             string `json:"qtyStep"`
 		PostOnlyMaxOrderQty string `json:"postOnlyMaxOrderQty"`
 	} `json:"lotSizeFilter"`
-	UnifiedMarginTrade bool `json:"unifiedMarginTrade"`
-	FundingInterval    int  `json:"fundingInterval"`
+	UnifiedMarginTrade bool   `json:"unifiedMarginTrade"`
+	FundingInterval    int    `json:"fundingInterval"`
 	SettleCoin         string `json:"settleCoin"`
 }
 
@@ -102,29 +103,29 @@ type TickersResponse struct {
 }
 
 type Ticker struct {
-	Symbol            string `json:"symbol"`
-	LastPrice         string `json:"lastPrice"`
-	IndexPrice        string `json:"indexPrice"`
-	MarkPrice         string `json:"markPrice"`
-	PrevPrice24h      string `json:"prevPrice24h"`
-	Price24hPcnt      string `json:"price24hPcnt"`
-	HighPrice24h      string `json:"highPrice24h"`
-	LowPrice24h       string `json:"lowPrice24h"`
-	PrevPrice1h       string `json:"prevPrice1h"`
-	OpenInterest      string `json:"openInterest"`
-	OpenInterestValue string `json:"openInterestValue"`
-	Turnover24h       string `json:"turnover24h"`
-	Volume24h         string `json:"volume24h"`
-	FundingRate       string `json:"fundingRate"`
-	NextFundingTime   string `json:"nextFundingTime"`
+	Symbol                 string `json:"symbol"`
+	LastPrice              string `json:"lastPrice"`
+	IndexPrice             string `json:"indexPrice"`
+	MarkPrice              string `json:"markPrice"`
+	PrevPrice24h           string `json:"prevPrice24h"`
+	Price24hPcnt           string `json:"price24hPcnt"`
+	HighPrice24h           string `json:"highPrice24h"`
+	LowPrice24h            string `json:"lowPrice24h"`
+	PrevPrice1h            string `json:"prevPrice1h"`
+	OpenInterest           string `json:"openInterest"`
+	OpenInterestValue      string `json:"openInterestValue"`
+	Turnover24h            string `json:"turnover24h"`
+	Volume24h              string `json:"volume24h"`
+	FundingRate            string `json:"fundingRate"`
+	NextFundingTime        string `json:"nextFundingTime"`
 	PredictedDeliveryPrice string `json:"predictedDeliveryPrice"`
-	BasisRate         string `json:"basisRate"`
-	DeliveryFeeRate   string `json:"deliveryFeeRate"`
-	DeliveryTime      string `json:"deliveryTime"`
-	Ask1Size          string `json:"ask1Size"`
-	Bid1Price         string `json:"bid1Price"`
-	Ask1Price         string `json:"ask1Price"`
-	Bid1Size          string `json:"bid1Size"`
+	BasisRate              string `json:"basisRate"`
+	DeliveryFeeRate        string `json:"deliveryFeeRate"`
+	DeliveryTime           string `json:"deliveryTime"`
+	Ask1Size               string `json:"ask1Size"`
+	Bid1Price              string `json:"bid1Price"`
+	Ask1Price              string `json:"ask1Price"`
+	Bid1Size               string `json:"bid1Size"`
 }
 
 type GetFundingRateHistoryRequest struct {
@@ -179,17 +180,17 @@ type RiskLimitResponse struct {
 }
 
 type RiskLimit struct {
-	ID               int    `json:"id"`
-	Symbol           string `json:"symbol"`
-	RiskLimitValue   string `json:"riskLimitValue"`
+	ID                int    `json:"id"`
+	Symbol            string `json:"symbol"`
+	RiskLimitValue    string `json:"riskLimitValue"`
 	MaintenanceMargin string `json:"maintenanceMargin"`
-	InitialMargin    string `json:"initialMargin"`
-	IsLowestRisk     int    `json:"isLowestRisk"`
-	MaxLeverage      string `json:"maxLeverage"`
+	InitialMargin     string `json:"initialMargin"`
+	IsLowestRisk      int    `json:"isLowestRisk"`
+	MaxLeverage       string `json:"maxLeverage"`
 }
 
 func (s *MarketService) GetServerTime(ctx context.Context) (*ServerTimeResponse, error) {
-	resp, err := s.client.doRequest(ctx, "GET", "/v3/public/time", nil, false)
+	resp, err := s.client.doRequest(ctx, "GET", "/cloud/trade/v3/market/time", nil, false)
 	if err != nil {
 		return nil, err
 	}
@@ -218,7 +219,7 @@ func (s *MarketService) GetKline(ctx context.Context, req *GetKlineRequest) (*Kl
 		params["limit"] = req.Limit
 	}
 
-	resp, err := s.client.doRequest(ctx, "GET", "/v3/public/kline", params, false)
+	resp, err := s.client.doRequest(ctx, "GET", "/cloud/trade/v3/market/kline", params, false)
 	if err != nil {
 		return nil, err
 	}
@@ -247,7 +248,7 @@ func (s *MarketService) GetMarkPriceKline(ctx context.Context, req *GetKlineRequ
 		params["limit"] = req.Limit
 	}
 
-	resp, err := s.client.doRequest(ctx, "GET", "/v3/public/mark-price-kline", params, false)
+	resp, err := s.client.doRequest(ctx, "GET", "/cloud/trade/v3/market/mark-price-kline", params, false)
 	if err != nil {
 		return nil, err
 	}
@@ -276,7 +277,7 @@ func (s *MarketService) GetIndexPriceKline(ctx context.Context, req *GetKlineReq
 		params["limit"] = req.Limit
 	}
 
-	resp, err := s.client.doRequest(ctx, "GET", "/v3/public/index-price-kline", params, false)
+	resp, err := s.client.doRequest(ctx, "GET", "/cloud/trade/v3/market/index-price-kline", params, false)
 	if err != nil {
 		return nil, err
 	}
@@ -305,7 +306,7 @@ func (s *MarketService) GetPremiumIndexPriceKline(ctx context.Context, req *GetK
 		params["limit"] = req.Limit
 	}
 
-	resp, err := s.client.doRequest(ctx, "GET", "/v3/public/premium-index-price-kline", params, false)
+	resp, err := s.client.doRequest(ctx, "GET", "/cloud/trade/v3/market/premium-index-price-kline", params, false)
 	if err != nil {
 		return nil, err
 	}
@@ -325,6 +326,9 @@ func (s *MarketService) GetInstrumentsInfo(ctx context.Context, req *GetInstrume
 	if req.Symbol != "" {
 		params["symbol"] = req.Symbol
 	}
+	if req.Status != "" {
+		params["status"] = req.Status
+	}
 	if req.BaseCoin != "" {
 		params["baseCoin"] = req.BaseCoin
 	}
@@ -335,7 +339,7 @@ func (s *MarketService) GetInstrumentsInfo(ctx context.Context, req *GetInstrume
 		params["cursor"] = req.Cursor
 	}
 
-	resp, err := s.client.doRequest(ctx, "GET", "/v3/public/instruments-info", params, false)
+	resp, err := s.client.doRequest(ctx, "GET", "/cloud/trade/v3/market/instruments-info", params, false)
 	if err != nil {
 		return nil, err
 	}
@@ -357,7 +361,7 @@ func (s *MarketService) GetOrderbook(ctx context.Context, req *GetOrderbookReque
 		params["limit"] = req.Limit
 	}
 
-	resp, err := s.client.doRequest(ctx, "GET", "/v3/public/order-book/spot", params, false)
+	resp, err := s.client.doRequest(ctx, "GET", "/cloud/trade/v3/market/orderbook", params, false)
 	if err != nil {
 		return nil, err
 	}
@@ -377,14 +381,7 @@ func (s *MarketService) GetTickers(ctx context.Context, req *GetTickersRequest) 
 	if req.Symbol != "" {
 		params["symbol"] = req.Symbol
 	}
-	if req.BaseCoin != "" {
-		params["baseCoin"] = req.BaseCoin
-	}
-	if req.ExpDate != "" {
-		params["expDate"] = req.ExpDate
-	}
-
-	resp, err := s.client.doRequest(ctx, "GET", "/v3/public/tickers", params, false)
+	resp, err := s.client.doRequest(ctx, "GET", "/cloud/trade/v3/market/tickers", params, false)
 	if err != nil {
 		return nil, err
 	}
@@ -412,7 +409,7 @@ func (s *MarketService) GetFundingRateHistory(ctx context.Context, req *GetFundi
 		params["limit"] = req.Limit
 	}
 
-	resp, err := s.client.doRequest(ctx, "GET", "/v3/public/funding/history-funding-rate", params, false)
+	resp, err := s.client.doRequest(ctx, "GET", "/cloud/trade/v3/market/funding/history", params, false)
 	if err != nil {
 		return nil, err
 	}
@@ -430,14 +427,11 @@ func (s *MarketService) GetPublicTradingHistory(ctx context.Context, req *GetPub
 		"category": req.Category,
 		"symbol":   req.Symbol,
 	}
-	if req.BaseCoin != "" {
-		params["baseCoin"] = req.BaseCoin
-	}
 	if req.Limit > 0 {
 		params["limit"] = req.Limit
 	}
 
-	resp, err := s.client.doRequest(ctx, "GET", "/v3/public/recent-trade", params, false)
+	resp, err := s.client.doRequest(ctx, "GET", "/cloud/trade/v3/market/recent-trade", params, false)
 	if err != nil {
 		return nil, err
 	}
@@ -458,7 +452,7 @@ func (s *MarketService) GetRiskLimit(ctx context.Context, req *GetRiskLimitReque
 		params["symbol"] = req.Symbol
 	}
 
-	resp, err := s.client.doRequest(ctx, "GET", "/v3/public/risk-limit/list", params, false)
+	resp, err := s.client.doRequest(ctx, "GET", "/cloud/trade/v3/market/risk-limit", params, false)
 	if err != nil {
 		return nil, err
 	}

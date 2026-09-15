@@ -10,13 +10,15 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
+	"strings"
 	"time"
 )
 
 const (
-	MainnetBaseURL  = "https://openapi.zoomex.com"
-	TestnetBaseURL  = "https://openapi-testnet.zoomex.com"
+	MainnetBaseURL    = "https://openapi.zoomex.com"
+	TestnetBaseURL    = "https://openapi-testnet.zoomex.com"
 	DefaultRecvWindow = 5000
 )
 
@@ -60,7 +62,7 @@ func WithSecretKey(secretKey string) ClientOption {
 
 func WithBaseURL(baseURL string) ClientOption {
 	return func(c *Client) {
-		c.baseURL = baseURL
+		c.baseURL = strings.TrimRight(baseURL, "/")
 	}
 }
 
@@ -72,7 +74,9 @@ func WithHTTPClient(httpClient *http.Client) ClientOption {
 
 func WithRecvWindow(recvWindow int64) ClientOption {
 	return func(c *Client) {
-		c.recvWindow = recvWindow
+		if recvWindow > 0 {
+			c.recvWindow = recvWindow
+		}
 	}
 }
 
@@ -85,6 +89,9 @@ func NewClient(options ...ClientOption) *Client {
 
 	for _, option := range options {
 		option(client)
+	}
+	if client.httpClient == nil {
+		client.httpClient = &http.Client{Timeout: 30 * time.Second}
 	}
 
 	client.Market = &MarketService{client: client}
@@ -104,6 +111,26 @@ type Response struct {
 	Time       int64           `json:"time"`
 }
 
+// APIError is returned when Zoomex rejects a request or the HTTP transport
+// reports a non-success status. It lets callers make decisions using RetCode
+// instead of parsing an error string.
+type APIError struct {
+	StatusCode int
+	RetCode    int
+	RetMsg     string
+	Body       string
+}
+
+func (e *APIError) Error() string {
+	if e.RetCode != 0 {
+		return fmt.Sprintf("zoomex API error: code=%d, msg=%s", e.RetCode, e.RetMsg)
+	}
+	if e.Body != "" {
+		return fmt.Sprintf("zoomex HTTP error: status=%d, body=%s", e.StatusCode, e.Body)
+	}
+	return fmt.Sprintf("zoomex HTTP error: status=%d", e.StatusCode)
+}
+
 func (c *Client) generateSignature(timestamp int64, queryString string) string {
 	message := fmt.Sprintf("%d%s%d%s", timestamp, c.apiKey, c.recvWindow, queryString)
 	h := hmac.New(sha256.New, []byte(c.secretKey))
@@ -112,37 +139,52 @@ func (c *Client) generateSignature(timestamp int64, queryString string) string {
 }
 
 func (c *Client) doRequest(ctx context.Context, method, endpoint string, params map[string]interface{}, authenticated bool) (*Response, error) {
-	url := c.baseURL + endpoint
+	requestURL := c.baseURL + endpoint
 	var body io.Reader
 	var queryString string
 
-	if method == http.MethodGet && params != nil {
-		query := ""
-		for k, v := range params {
-			if query != "" {
-				query += "&"
+	switch method {
+	case http.MethodGet:
+		if params != nil {
+			query := url.Values{}
+			for key, value := range params {
+				switch value := value.(type) {
+				case []string:
+					for _, item := range value {
+						query.Add(key, item)
+					}
+				default:
+					query.Set(key, fmt.Sprint(value))
+				}
 			}
-			query += fmt.Sprintf("%s=%v", k, v)
+			queryString = query.Encode()
+			if queryString != "" {
+				requestURL += "?" + queryString
+			}
 		}
-		if query != "" {
-			url += "?" + query
-			queryString = query
+	case http.MethodPost:
+		if params == nil {
+			params = map[string]interface{}{}
 		}
-	} else if method == http.MethodPost && params != nil {
 		jsonBody, err := json.Marshal(params)
 		if err != nil {
 			return nil, fmt.Errorf("failed to marshal request body: %w", err)
 		}
 		body = bytes.NewReader(jsonBody)
 		queryString = string(jsonBody)
+	default:
+		return nil, fmt.Errorf("unsupported HTTP method %q", method)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, method, url, body)
+	req, err := http.NewRequestWithContext(ctx, method, requestURL, body)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
 
 	if authenticated {
+		if c.apiKey == "" || c.secretKey == "" {
+			return nil, fmt.Errorf("Zoomex API key and secret key are required for authenticated endpoints")
+		}
 		timestamp := time.Now().UnixMilli()
 		signature := c.generateSignature(timestamp, queryString)
 
@@ -170,11 +212,22 @@ func (c *Client) doRequest(ctx context.Context, method, endpoint string, params 
 
 	var apiResp Response
 	if err := json.Unmarshal(respBody, &apiResp); err != nil {
-		return nil, fmt.Errorf("failed to unmarshal response: %w", err)
+		if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+			return nil, &APIError{StatusCode: resp.StatusCode, Body: string(respBody)}
+		}
+		return nil, fmt.Errorf("failed to unmarshal Zoomex response: %w", err)
 	}
 
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		return &apiResp, &APIError{
+			StatusCode: resp.StatusCode,
+			RetCode:    apiResp.RetCode,
+			RetMsg:     apiResp.RetMsg,
+			Body:       string(respBody),
+		}
+	}
 	if apiResp.RetCode != 0 {
-		return &apiResp, fmt.Errorf("API error: code=%d, msg=%s", apiResp.RetCode, apiResp.RetMsg)
+		return &apiResp, &APIError{RetCode: apiResp.RetCode, RetMsg: apiResp.RetMsg}
 	}
 
 	return &apiResp, nil

@@ -27,7 +27,7 @@ func main() {
 
 	fmt.Println("=== Get Wallet Balance ===")
 	balance, err := client.Account.GetWalletBalance(ctx, &zoomex.GetWalletBalanceRequest{
-		AccountType: zoomex.AccountTypeContract,
+		AccountType: zoomex.AccountTypeUnified,
 	})
 	if err != nil {
 		log.Fatalf("Failed to get wallet balance: %v", err)
@@ -54,10 +54,4 @@ func main() {
 		}
 	}
 
-	fmt.Println("\n=== Get Upgrade Status ===")
-	upgradeStatus, err := client.Account.GetUpgradeStatus(ctx)
-	if err != nil {
-		log.Fatalf("Failed to get upgrade status: %v", err)
-	}
-	fmt.Printf("Unified Update Status: %s\n", upgradeStatus.UnifiedUpdateStatus.Status)
 }

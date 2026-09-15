@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"log"
 	"sync"
 	"time"
 
@@ -16,8 +15,18 @@ import (
 const (
 	MainnetWebSocketURL = "wss://stream.zoomex.com/v3/private"
 	TestnetWebSocketURL = "wss://stream-testnet.zoomex.com/v3/private"
-	PublicWebSocketURL  = "wss://stream.zoomex.com/v3/public"
-	TestnetPublicWebSocketURL = "wss://stream-testnet.zoomex.com/v3/public"
+
+	MainnetPublicWebSocketSpotURL    = "wss://stream.zoomex.com/v5/public/spot"
+	MainnetPublicWebSocketLinearURL  = "wss://stream.zoomex.com/v5/public/linear"
+	MainnetPublicWebSocketInverseURL = "wss://stream.zoomex.com/v5/public/inverse"
+	TestnetPublicWebSocketSpotURL    = "wss://stream-testnet.zoomex.com/v5/public/spot"
+	TestnetPublicWebSocketLinearURL  = "wss://stream-testnet.zoomex.com/v5/public/linear"
+	TestnetPublicWebSocketInverseURL = "wss://stream-testnet.zoomex.com/v5/public/inverse"
+
+	// PublicWebSocketURL is kept for source compatibility and defaults to linear.
+	// Use SubscribeOrderbookWithCategory for spot or inverse markets.
+	PublicWebSocketURL        = MainnetPublicWebSocketLinearURL
+	TestnetPublicWebSocketURL = TestnetPublicWebSocketLinearURL
 )
 
 type WebSocket struct {
@@ -25,14 +34,18 @@ type WebSocket struct {
 	secretKey string
 	baseURL   string
 	publicURL string
-	
+
 	privateConn *websocket.Conn
 	publicConn  *websocket.Conn
-	
-	mu              sync.RWMutex
-	subscriptions   map[string]interface{}
-	authenticated   bool
-	
+
+	mu             sync.RWMutex
+	privateWriteMu sync.Mutex
+	publicWriteMu  sync.Mutex
+	privateTopics  map[string]struct{}
+	publicTopics   map[string]struct{}
+	publicCategory Category
+	authenticated  bool
+
 	onOrderUpdate     func(*OrderUpdateData)
 	onPositionUpdate  func(*PositionUpdateData)
 	onExecutionUpdate func(*ExecutionUpdateData)
@@ -41,9 +54,9 @@ type WebSocket struct {
 }
 
 type WSMessage struct {
-	Op   string          `json:"op"`
-	Args []interface{}   `json:"args,omitempty"`
-	Req  string          `json:"req_id,omitempty"`
+	Op   string        `json:"op"`
+	Args []interface{} `json:"args,omitempty"`
+	Req  string        `json:"req_id,omitempty"`
 }
 
 type WSResponse struct {
@@ -102,32 +115,33 @@ type ExecutionUpdateData struct {
 }
 
 type WalletUpdateData struct {
-	AccountType        AccountType   `json:"accountType"`
-	AccountIMRate      string        `json:"accountIMRate"`
-	AccountMMRate      string        `json:"accountMMRate"`
-	TotalEquity        string        `json:"totalEquity"`
-	TotalWalletBalance string        `json:"totalWalletBalance"`
-	TotalMarginBalance string        `json:"totalMarginBalance"`
-	TotalAvailableBalance string     `json:"totalAvailableBalance"`
-	TotalPerpUPL       string        `json:"totalPerpUPL"`
-	TotalInitialMargin string        `json:"totalInitialMargin"`
-	TotalMaintenanceMargin string    `json:"totalMaintenanceMargin"`
-	Coin               []CoinBalance `json:"coin"`
+	AccountType            AccountType   `json:"accountType"`
+	AccountIMRate          string        `json:"accountIMRate"`
+	AccountMMRate          string        `json:"accountMMRate"`
+	TotalEquity            string        `json:"totalEquity"`
+	TotalWalletBalance     string        `json:"totalWalletBalance"`
+	TotalMarginBalance     string        `json:"totalMarginBalance"`
+	TotalAvailableBalance  string        `json:"totalAvailableBalance"`
+	TotalPerpUPL           string        `json:"totalPerpUPL"`
+	TotalInitialMargin     string        `json:"totalInitialMargin"`
+	TotalMaintenanceMargin string        `json:"totalMaintenanceMargin"`
+	Coin                   []CoinBalance `json:"coin"`
 }
 
 type OrderbookData struct {
-	Symbol    string     `json:"s"`
-	Bids      [][]string `json:"b"`
-	Asks      [][]string `json:"a"`
-	UpdateID  int64      `json:"u"`
-	Seq       int64      `json:"seq"`
+	Symbol   string     `json:"s"`
+	Bids     [][]string `json:"b"`
+	Asks     [][]string `json:"a"`
+	UpdateID int64      `json:"u"`
+	Seq      int64      `json:"seq"`
 }
 
 func NewWebSocket(options ...ClientOption) *WebSocket {
 	ws := &WebSocket{
 		baseURL:       MainnetWebSocketURL,
 		publicURL:     PublicWebSocketURL,
-		subscriptions: make(map[string]interface{}),
+		privateTopics: make(map[string]struct{}),
+		publicTopics:  make(map[string]struct{}),
 	}
 
 	client := &Client{}
@@ -137,7 +151,7 @@ func NewWebSocket(options ...ClientOption) *WebSocket {
 
 	ws.apiKey = client.apiKey
 	ws.secretKey = client.secretKey
-	
+
 	if client.baseURL == TestnetBaseURL {
 		ws.baseURL = TestnetWebSocketURL
 		ws.publicURL = TestnetPublicWebSocketURL
@@ -162,13 +176,14 @@ func (ws *WebSocket) connectPrivate() error {
 	if ws.privateConn != nil {
 		return nil
 	}
+	if ws.apiKey == "" || ws.secretKey == "" {
+		return fmt.Errorf("Zoomex API key and secret key are required for private WebSocket topics")
+	}
 
 	conn, _, err := websocket.DefaultDialer.Dial(ws.baseURL, nil)
 	if err != nil {
 		return fmt.Errorf("failed to connect to private websocket: %w", err)
 	}
-
-	ws.privateConn = conn
 
 	expires, signature := ws.generateAuthSignature()
 	authMsg := WSMessage{
@@ -177,52 +192,109 @@ func (ws *WebSocket) connectPrivate() error {
 	}
 
 	if err := conn.WriteJSON(authMsg); err != nil {
+		conn.Close()
 		return fmt.Errorf("failed to send auth message: %w", err)
 	}
 
-	go ws.readPrivateMessages()
-	go ws.pingPrivate()
+	if err := conn.SetReadDeadline(time.Now().Add(10 * time.Second)); err != nil {
+		conn.Close()
+		return fmt.Errorf("failed to set authentication deadline: %w", err)
+	}
+	var authResp WSResponse
+	if err := conn.ReadJSON(&authResp); err != nil {
+		conn.Close()
+		return fmt.Errorf("failed to read authentication response: %w", err)
+	}
+	if err := conn.SetReadDeadline(time.Time{}); err != nil {
+		conn.Close()
+		return fmt.Errorf("failed to clear authentication deadline: %w", err)
+	}
+	if authResp.Op != "auth" || !authResp.Success {
+		conn.Close()
+		return fmt.Errorf("private websocket authentication failed: %s", authResp.RetMsg)
+	}
 
-	time.Sleep(500 * time.Millisecond)
+	ws.privateConn = conn
 	ws.authenticated = true
+	for topic := range ws.privateTopics {
+		if err := conn.WriteJSON(WSMessage{Op: "subscribe", Args: []interface{}{topic}}); err != nil {
+			ws.privateConn = nil
+			ws.authenticated = false
+			conn.Close()
+			return fmt.Errorf("failed to restore private websocket subscription: %w", err)
+		}
+	}
+
+	go ws.readPrivateMessages(conn)
+	go ws.pingPrivate(conn)
 
 	return nil
 }
 
-func (ws *WebSocket) connectPublic() error {
+func (ws *WebSocket) connectPublic(category Category) error {
 	ws.mu.Lock()
 	defer ws.mu.Unlock()
 
 	if ws.publicConn != nil {
+		if ws.publicCategory != category {
+			return fmt.Errorf("public websocket is already connected for %q; create a separate WebSocket for %q", ws.publicCategory, category)
+		}
 		return nil
 	}
+	publicURL, err := ws.publicWebSocketURL(category)
+	if err != nil {
+		return err
+	}
 
-	conn, _, err := websocket.DefaultDialer.Dial(ws.publicURL, nil)
+	conn, _, err := websocket.DefaultDialer.Dial(publicURL, nil)
 	if err != nil {
 		return fmt.Errorf("failed to connect to public websocket: %w", err)
 	}
 
 	ws.publicConn = conn
+	ws.publicCategory = category
+	for topic := range ws.publicTopics {
+		if err := conn.WriteJSON(WSMessage{Op: "subscribe", Args: []interface{}{topic}}); err != nil {
+			ws.publicConn = nil
+			conn.Close()
+			return fmt.Errorf("failed to restore public websocket subscription: %w", err)
+		}
+	}
 
-	go ws.readPublicMessages()
-	go ws.pingPublic()
+	go ws.readPublicMessages(conn)
+	go ws.pingPublic(conn)
 
 	return nil
 }
 
-func (ws *WebSocket) readPrivateMessages() {
-	for {
-		ws.mu.RLock()
-		conn := ws.privateConn
-		ws.mu.RUnlock()
-
-		if conn == nil {
-			return
+func (ws *WebSocket) publicWebSocketURL(category Category) (string, error) {
+	testnet := ws.baseURL == TestnetWebSocketURL
+	switch category {
+	case CategorySpot:
+		if testnet {
+			return TestnetPublicWebSocketSpotURL, nil
 		}
+		return MainnetPublicWebSocketSpotURL, nil
+	case CategoryLinear:
+		if testnet {
+			return TestnetPublicWebSocketLinearURL, nil
+		}
+		return MainnetPublicWebSocketLinearURL, nil
+	case CategoryInverse:
+		if testnet {
+			return TestnetPublicWebSocketInverseURL, nil
+		}
+		return MainnetPublicWebSocketInverseURL, nil
+	default:
+		return "", fmt.Errorf("unsupported public websocket category %q", category)
+	}
+}
 
+func (ws *WebSocket) readPrivateMessages(conn *websocket.Conn) {
+	for {
 		var msg WSResponse
 		if err := conn.ReadJSON(&msg); err != nil {
-			log.Printf("Error reading private message: %v", err)
+			ws.markPrivateDisconnected(conn)
 			return
 		}
 
@@ -230,19 +302,11 @@ func (ws *WebSocket) readPrivateMessages() {
 	}
 }
 
-func (ws *WebSocket) readPublicMessages() {
+func (ws *WebSocket) readPublicMessages(conn *websocket.Conn) {
 	for {
-		ws.mu.RLock()
-		conn := ws.publicConn
-		ws.mu.RUnlock()
-
-		if conn == nil {
-			return
-		}
-
 		var msg WSResponse
 		if err := conn.ReadJSON(&msg); err != nil {
-			log.Printf("Error reading public message: %v", err)
+			ws.markPublicDisconnected(conn)
 			return
 		}
 
@@ -250,55 +314,75 @@ func (ws *WebSocket) readPublicMessages() {
 	}
 }
 
+func (ws *WebSocket) markPrivateDisconnected(conn *websocket.Conn) {
+	ws.mu.Lock()
+	defer ws.mu.Unlock()
+	if ws.privateConn == conn {
+		ws.privateConn = nil
+		ws.authenticated = false
+	}
+}
+
+func (ws *WebSocket) markPublicDisconnected(conn *websocket.Conn) {
+	ws.mu.Lock()
+	defer ws.mu.Unlock()
+	if ws.publicConn == conn {
+		ws.publicConn = nil
+	}
+}
+
 func (ws *WebSocket) handlePrivateMessage(msg *WSResponse) {
-	if msg.Op == "auth" {
-		if msg.Success {
-			log.Println("WebSocket authenticated successfully")
-		} else {
-			log.Printf("WebSocket authentication failed: %s", msg.RetMsg)
-		}
-		return
-	}
-
-	if msg.Topic == "" {
-		return
-	}
-
 	switch {
 	case msg.Topic == "order":
-		if ws.onOrderUpdate != nil {
-			var data []OrderUpdateData
-			if err := json.Unmarshal(msg.Data, &data); err == nil {
-				for _, order := range data {
-					ws.onOrderUpdate(&order)
-				}
+		ws.mu.RLock()
+		callback := ws.onOrderUpdate
+		ws.mu.RUnlock()
+		if callback == nil {
+			return
+		}
+		var data []OrderUpdateData
+		if err := json.Unmarshal(msg.Data, &data); err == nil {
+			for i := range data {
+				callback(&data[i])
 			}
 		}
 	case msg.Topic == "position":
-		if ws.onPositionUpdate != nil {
-			var data []PositionUpdateData
-			if err := json.Unmarshal(msg.Data, &data); err == nil {
-				for _, position := range data {
-					ws.onPositionUpdate(&position)
-				}
+		ws.mu.RLock()
+		callback := ws.onPositionUpdate
+		ws.mu.RUnlock()
+		if callback == nil {
+			return
+		}
+		var data []PositionUpdateData
+		if err := json.Unmarshal(msg.Data, &data); err == nil {
+			for i := range data {
+				callback(&data[i])
 			}
 		}
 	case msg.Topic == "execution":
-		if ws.onExecutionUpdate != nil {
-			var data []ExecutionUpdateData
-			if err := json.Unmarshal(msg.Data, &data); err == nil {
-				for _, execution := range data {
-					ws.onExecutionUpdate(&execution)
-				}
+		ws.mu.RLock()
+		callback := ws.onExecutionUpdate
+		ws.mu.RUnlock()
+		if callback == nil {
+			return
+		}
+		var data []ExecutionUpdateData
+		if err := json.Unmarshal(msg.Data, &data); err == nil {
+			for i := range data {
+				callback(&data[i])
 			}
 		}
 	case msg.Topic == "wallet":
-		if ws.onWalletUpdate != nil {
-			var data []WalletUpdateData
-			if err := json.Unmarshal(msg.Data, &data); err == nil {
-				for _, wallet := range data {
-					ws.onWalletUpdate(&wallet)
-				}
+		ws.mu.RLock()
+		callback := ws.onWalletUpdate
+		ws.mu.RUnlock()
+		if callback == nil {
+			return
+		}
+		var data []WalletUpdateData
+		if err := json.Unmarshal(msg.Data, &data); err == nil {
+			for i := range data {
+				callback(&data[i])
 			}
 		}
 	}
@@ -309,153 +393,164 @@ func (ws *WebSocket) handlePublicMessage(msg *WSResponse) {
 		return
 	}
 
-	if ws.onOrderbookUpdate != nil {
-		var data OrderbookData
-		if err := json.Unmarshal(msg.Data, &data); err == nil {
-			ws.onOrderbookUpdate(&data)
-		}
+	ws.mu.RLock()
+	callback := ws.onOrderbookUpdate
+	ws.mu.RUnlock()
+	if callback == nil {
+		return
+	}
+	var data OrderbookData
+	if err := json.Unmarshal(msg.Data, &data); err == nil {
+		callback(&data)
 	}
 }
 
-func (ws *WebSocket) pingPrivate() {
+func (ws *WebSocket) writePrivate(msg WSMessage) error {
+	ws.mu.RLock()
+	conn := ws.privateConn
+	ws.mu.RUnlock()
+	return ws.writePrivateTo(conn, msg)
+}
+
+func (ws *WebSocket) writePrivateTo(conn *websocket.Conn, msg WSMessage) error {
+	ws.privateWriteMu.Lock()
+	defer ws.privateWriteMu.Unlock()
+	ws.mu.RLock()
+	defer ws.mu.RUnlock()
+	if conn == nil || ws.privateConn != conn {
+		return fmt.Errorf("private websocket is not connected")
+	}
+	return conn.WriteJSON(msg)
+}
+
+func (ws *WebSocket) writePublic(msg WSMessage) error {
+	ws.mu.RLock()
+	conn := ws.publicConn
+	ws.mu.RUnlock()
+	return ws.writePublicTo(conn, msg)
+}
+
+func (ws *WebSocket) writePublicTo(conn *websocket.Conn, msg WSMessage) error {
+	ws.publicWriteMu.Lock()
+	defer ws.publicWriteMu.Unlock()
+	ws.mu.RLock()
+	defer ws.mu.RUnlock()
+	if conn == nil || ws.publicConn != conn {
+		return fmt.Errorf("public websocket is not connected")
+	}
+	return conn.WriteJSON(msg)
+}
+
+func (ws *WebSocket) pingPrivate(conn *websocket.Conn) {
 	ticker := time.NewTicker(20 * time.Second)
 	defer ticker.Stop()
 
 	for range ticker.C {
-		ws.mu.RLock()
-		conn := ws.privateConn
-		ws.mu.RUnlock()
-
-		if conn == nil {
-			return
-		}
-
-		pingMsg := WSMessage{Op: "ping"}
-		if err := conn.WriteJSON(pingMsg); err != nil {
-			log.Printf("Failed to send ping: %v", err)
+		if err := ws.writePrivateTo(conn, WSMessage{Op: "ping"}); err != nil {
 			return
 		}
 	}
 }
 
-func (ws *WebSocket) pingPublic() {
+func (ws *WebSocket) pingPublic(conn *websocket.Conn) {
 	ticker := time.NewTicker(20 * time.Second)
 	defer ticker.Stop()
 
 	for range ticker.C {
-		ws.mu.RLock()
-		conn := ws.publicConn
-		ws.mu.RUnlock()
-
-		if conn == nil {
-			return
-		}
-
-		pingMsg := WSMessage{Op: "ping"}
-		if err := conn.WriteJSON(pingMsg); err != nil {
-			log.Printf("Failed to send ping: %v", err)
+		if err := ws.writePublicTo(conn, WSMessage{Op: "ping"}); err != nil {
 			return
 		}
 	}
 }
 
 func (ws *WebSocket) SubscribeOrder(callback func(*OrderUpdateData)) error {
-	if err := ws.connectPrivate(); err != nil {
-		return err
+	if callback == nil {
+		return fmt.Errorf("order callback must not be nil")
 	}
-
+	ws.mu.Lock()
 	ws.onOrderUpdate = callback
-
-	subMsg := WSMessage{
-		Op:   "subscribe",
-		Args: []interface{}{"order"},
-	}
-
-	ws.mu.RLock()
-	conn := ws.privateConn
-	ws.mu.RUnlock()
-
-	return conn.WriteJSON(subMsg)
+	ws.mu.Unlock()
+	return ws.subscribePrivate("order")
 }
 
 func (ws *WebSocket) SubscribePosition(callback func(*PositionUpdateData)) error {
-	if err := ws.connectPrivate(); err != nil {
-		return err
+	if callback == nil {
+		return fmt.Errorf("position callback must not be nil")
 	}
-
+	ws.mu.Lock()
 	ws.onPositionUpdate = callback
-
-	subMsg := WSMessage{
-		Op:   "subscribe",
-		Args: []interface{}{"position"},
-	}
-
-	ws.mu.RLock()
-	conn := ws.privateConn
-	ws.mu.RUnlock()
-
-	return conn.WriteJSON(subMsg)
+	ws.mu.Unlock()
+	return ws.subscribePrivate("position")
 }
 
 func (ws *WebSocket) SubscribeExecution(callback func(*ExecutionUpdateData)) error {
-	if err := ws.connectPrivate(); err != nil {
-		return err
+	if callback == nil {
+		return fmt.Errorf("execution callback must not be nil")
 	}
-
+	ws.mu.Lock()
 	ws.onExecutionUpdate = callback
-
-	subMsg := WSMessage{
-		Op:   "subscribe",
-		Args: []interface{}{"execution"},
-	}
-
-	ws.mu.RLock()
-	conn := ws.privateConn
-	ws.mu.RUnlock()
-
-	return conn.WriteJSON(subMsg)
+	ws.mu.Unlock()
+	return ws.subscribePrivate("execution")
 }
 
 func (ws *WebSocket) SubscribeWallet(callback func(*WalletUpdateData)) error {
+	if callback == nil {
+		return fmt.Errorf("wallet callback must not be nil")
+	}
+	ws.mu.Lock()
+	ws.onWalletUpdate = callback
+	ws.mu.Unlock()
+	return ws.subscribePrivate("wallet")
+}
+
+func (ws *WebSocket) subscribePrivate(topic string) error {
 	if err := ws.connectPrivate(); err != nil {
 		return err
 	}
-
-	ws.onWalletUpdate = callback
-
-	subMsg := WSMessage{
-		Op:   "subscribe",
-		Args: []interface{}{"wallet"},
+	if err := ws.writePrivate(WSMessage{Op: "subscribe", Args: []interface{}{topic}}); err != nil {
+		return err
 	}
-
-	ws.mu.RLock()
-	conn := ws.privateConn
-	ws.mu.RUnlock()
-
-	return conn.WriteJSON(subMsg)
+	ws.mu.Lock()
+	ws.privateTopics[topic] = struct{}{}
+	ws.mu.Unlock()
+	return nil
 }
 
+// SubscribeOrderbook subscribes to a linear orderbook. Use
+// SubscribeOrderbookWithCategory for spot or inverse markets.
 func (ws *WebSocket) SubscribeOrderbook(symbol string, callback func(*OrderbookData)) error {
-	if err := ws.connectPublic(); err != nil {
+	return ws.SubscribeOrderbookWithCategory(CategoryLinear, symbol, callback)
+}
+
+func (ws *WebSocket) SubscribeOrderbookWithCategory(category Category, symbol string, callback func(*OrderbookData)) error {
+	if symbol == "" {
+		return fmt.Errorf("orderbook symbol must not be empty")
+	}
+	if callback == nil {
+		return fmt.Errorf("orderbook callback must not be nil")
+	}
+	ws.mu.Lock()
+	ws.onOrderbookUpdate = callback
+	ws.mu.Unlock()
+	if err := ws.connectPublic(category); err != nil {
 		return err
 	}
 
-	ws.onOrderbookUpdate = callback
-
 	topic := fmt.Sprintf("orderbook.50.%s", symbol)
-	subMsg := WSMessage{
-		Op:   "subscribe",
-		Args: []interface{}{topic},
+	if err := ws.writePublic(WSMessage{Op: "subscribe", Args: []interface{}{topic}}); err != nil {
+		return err
 	}
-
-	ws.mu.RLock()
-	conn := ws.publicConn
-	ws.mu.RUnlock()
-
-	return conn.WriteJSON(subMsg)
+	ws.mu.Lock()
+	ws.publicTopics[topic] = struct{}{}
+	ws.mu.Unlock()
+	return nil
 }
 
 func (ws *WebSocket) Close() error {
+	ws.privateWriteMu.Lock()
+	ws.publicWriteMu.Lock()
+	defer ws.publicWriteMu.Unlock()
+	defer ws.privateWriteMu.Unlock()
 	ws.mu.Lock()
 	defer ws.mu.Unlock()
 

@@ -11,12 +11,12 @@ type PositionService struct {
 }
 
 type GetPositionInfoRequest struct {
-	Category    Category `json:"category"`
-	Symbol      string   `json:"symbol,omitempty"`
-	BaseCoin    string   `json:"baseCoin,omitempty"`
-	SettleCoin  string   `json:"settleCoin,omitempty"`
-	Limit       int      `json:"limit,omitempty"`
-	Cursor      string   `json:"cursor,omitempty"`
+	Category   Category `json:"category"`
+	Symbol     string   `json:"symbol,omitempty"`
+	BaseCoin   string   `json:"baseCoin,omitempty"`
+	SettleCoin string   `json:"settleCoin,omitempty"`
+	Limit      int      `json:"limit,omitempty"`
+	Cursor     string   `json:"cursor,omitempty"`
 }
 
 type PositionInfoResponse struct {
@@ -26,33 +26,33 @@ type PositionInfoResponse struct {
 }
 
 type Position struct {
-	PositionIdx            int        `json:"positionIdx"`
-	RiskID                 int        `json:"riskId"`
-	RiskLimitValue         string     `json:"riskLimitValue"`
-	Symbol                 string     `json:"symbol"`
-	Side                   string     `json:"side"`
-	Size                   string     `json:"size"`
-	AvgPrice               string     `json:"avgPrice"`
-	PositionValue          string     `json:"positionValue"`
-	TradeMode              int        `json:"tradeMode"`
-	PositionStatus         string     `json:"positionStatus"`
-	AutoAddMargin          int        `json:"autoAddMargin"`
-	AdlRankIndicator       int        `json:"adlRankIndicator"`
-	Leverage               string     `json:"leverage"`
-	PositionBalance        string     `json:"positionBalance"`
-	MarkPrice              string     `json:"markPrice"`
-	LiqPrice               string     `json:"liqPrice"`
-	BustPrice              string     `json:"bustPrice"`
-	PositionMM             string     `json:"positionMM"`
-	PositionIM             string     `json:"positionIM"`
-	TpSlMode               TpSlMode   `json:"tpslMode"`
-	TakeProfit             string     `json:"takeProfit"`
-	StopLoss               string     `json:"stopLoss"`
-	TrailingStop           string     `json:"trailingStop"`
-	UnrealisedPnl          string     `json:"unrealisedPnl"`
-	CumRealisedPnl         string     `json:"cumRealisedPnl"`
-	CreatedTime            string     `json:"createdTime"`
-	UpdatedTime            string     `json:"updatedTime"`
+	PositionIdx      int      `json:"positionIdx"`
+	RiskID           int      `json:"riskId"`
+	RiskLimitValue   string   `json:"riskLimitValue"`
+	Symbol           string   `json:"symbol"`
+	Side             string   `json:"side"`
+	Size             string   `json:"size"`
+	AvgPrice         string   `json:"avgPrice"`
+	PositionValue    string   `json:"positionValue"`
+	TradeMode        int      `json:"tradeMode"`
+	PositionStatus   string   `json:"positionStatus"`
+	AutoAddMargin    int      `json:"autoAddMargin"`
+	AdlRankIndicator int      `json:"adlRankIndicator"`
+	Leverage         string   `json:"leverage"`
+	PositionBalance  string   `json:"positionBalance"`
+	MarkPrice        string   `json:"markPrice"`
+	LiqPrice         string   `json:"liqPrice"`
+	BustPrice        string   `json:"bustPrice"`
+	PositionMM       string   `json:"positionMM"`
+	PositionIM       string   `json:"positionIM"`
+	TpSlMode         TpSlMode `json:"tpslMode"`
+	TakeProfit       string   `json:"takeProfit"`
+	StopLoss         string   `json:"stopLoss"`
+	TrailingStop     string   `json:"trailingStop"`
+	UnrealisedPnl    string   `json:"unrealisedPnl"`
+	CumRealisedPnl   string   `json:"cumRealisedPnl"`
+	CreatedTime      string   `json:"createdTime"`
+	UpdatedTime      string   `json:"updatedTime"`
 }
 
 type SetLeverageRequest struct {
@@ -70,53 +70,74 @@ type SetLeverageResponse struct {
 }
 
 type SwitchIsolatedRequest struct {
-	Category   Category   `json:"category"`
-	Symbol     string     `json:"symbol"`
-	TradeMode  MarginMode `json:"tradeMode"`
-	BuyLeverage  string   `json:"buyLeverage"`
-	SellLeverage string   `json:"sellLeverage"`
+	Category     Category   `json:"category"`
+	Symbol       string     `json:"symbol"`
+	TradeMode    MarginMode `json:"tradeMode"`
+	BuyLeverage  string     `json:"buyLeverage"`
+	SellLeverage string     `json:"sellLeverage"`
 }
 
 type SwitchIsolatedResponse struct {
-	Category     Category `json:"category"`
-	Symbol       string   `json:"symbol"`
+	Category Category `json:"category"`
+	Symbol   string   `json:"symbol"`
+}
+
+// SetMarginModeRequest configures the account margin mode used by the V3 API.
+type SetMarginModeRequest struct {
+	SetMarginMode MarginMode `json:"setMarginMode"`
+}
+
+type SetMarginModeResponse struct {
+	Reasons []struct {
+		ReasonCode string `json:"reasonCode"`
+		ReasonMsg  string `json:"reasonMsg"`
+	} `json:"reasons"`
 }
 
 type SetTradingStopRequest struct {
-	Category        Category `json:"category"`
-	Symbol          string   `json:"symbol"`
-	TakeProfit      string   `json:"takeProfit,omitempty"`
-	StopLoss        string   `json:"stopLoss,omitempty"`
-	TrailingStop    string   `json:"trailingStop,omitempty"`
-	TpTriggerBy     string   `json:"tpTriggerBy,omitempty"`
-	SlTriggerBy     string   `json:"slTriggerBy,omitempty"`
-	ActivePrice     string   `json:"activePrice,omitempty"`
-	TpSlMode        TpSlMode `json:"tpslMode,omitempty"`
-	TpSize          string   `json:"tpSize,omitempty"`
-	SlSize          string   `json:"slSize,omitempty"`
-	TpLimitPrice    string   `json:"tpLimitPrice,omitempty"`
-	SlLimitPrice    string   `json:"slLimitPrice,omitempty"`
-	TpOrderType     string   `json:"tpOrderType,omitempty"`
-	SlOrderType     string   `json:"slOrderType,omitempty"`
-	PositionIdx     int      `json:"positionIdx,omitempty"`
+	Category     Category `json:"category"`
+	Symbol       string   `json:"symbol"`
+	TakeProfit   string   `json:"takeProfit,omitempty"`
+	StopLoss     string   `json:"stopLoss,omitempty"`
+	TrailingStop string   `json:"trailingStop,omitempty"`
+	TpTriggerBy  string   `json:"tpTriggerBy,omitempty"`
+	SlTriggerBy  string   `json:"slTriggerBy,omitempty"`
+	ActivePrice  string   `json:"activePrice,omitempty"`
+	TpSlMode     TpSlMode `json:"tpslMode,omitempty"`
+	TpSize       string   `json:"tpSize,omitempty"`
+	SlSize       string   `json:"slSize,omitempty"`
+	TpLimitPrice string   `json:"tpLimitPrice,omitempty"`
+	SlLimitPrice string   `json:"slLimitPrice,omitempty"`
+	TpOrderType  string   `json:"tpOrderType,omitempty"`
+	SlOrderType  string   `json:"slOrderType,omitempty"`
+	PositionIdx  int      `json:"positionIdx,omitempty"`
 }
 
 type SetTradingStopResponse struct {
-	Category    Category `json:"category"`
-	Symbol      string   `json:"symbol"`
+	Category Category `json:"category"`
+	Symbol   string   `json:"symbol"`
 }
 
 type SetRiskLimitRequest struct {
-	Category   Category `json:"category"`
-	Symbol     string   `json:"symbol"`
-	RiskID     int      `json:"riskId"`
-	PositionIdx int     `json:"positionIdx,omitempty"`
+	Category    Category `json:"category"`
+	Symbol      string   `json:"symbol"`
+	RiskID      int      `json:"riskId"`
+	PositionIdx int      `json:"positionIdx,omitempty"`
 }
 
 type SetRiskLimitResponse struct {
-	Category   Category `json:"category"`
-	RiskID     int      `json:"riskId"`
+	Category Category `json:"category"`
+	RiskID   int      `json:"riskId"`
 }
+
+// ConfirmNewRiskLimitRequest confirms a risk-limit adjustment after Zoomex has
+// marked a position reduce-only.
+type ConfirmNewRiskLimitRequest struct {
+	Category Category `json:"category"`
+	Symbol   string   `json:"symbol"`
+}
+
+type ConfirmNewRiskLimitResponse struct{}
 
 func (s *PositionService) GetPositionInfo(ctx context.Context, req *GetPositionInfoRequest) (*PositionInfoResponse, error) {
 	params := map[string]interface{}{
@@ -139,7 +160,7 @@ func (s *PositionService) GetPositionInfo(ctx context.Context, req *GetPositionI
 		params["cursor"] = req.Cursor
 	}
 
-	resp, err := s.client.doRequest(ctx, "GET", "/v3/private/position/list", params, true)
+	resp, err := s.client.doRequest(ctx, "GET", "/cloud/trade/v3/position/list", params, true)
 	if err != nil {
 		return nil, err
 	}
@@ -160,7 +181,7 @@ func (s *PositionService) SetLeverage(ctx context.Context, req *SetLeverageReque
 		"sellLeverage": req.SellLeverage,
 	}
 
-	resp, err := s.client.doRequest(ctx, "POST", "/v3/private/position/set-leverage", params, true)
+	resp, err := s.client.doRequest(ctx, "POST", "/cloud/trade/v3/position/set-leverage", params, true)
 	if err != nil {
 		return nil, err
 	}
@@ -174,24 +195,24 @@ func (s *PositionService) SetLeverage(ctx context.Context, req *SetLeverageReque
 }
 
 func (s *PositionService) SwitchIsolated(ctx context.Context, req *SwitchIsolatedRequest) (*SwitchIsolatedResponse, error) {
-	params := map[string]interface{}{
-		"category":     req.Category,
-		"symbol":       req.Symbol,
-		"tradeMode":    req.TradeMode,
-		"buyLeverage":  req.BuyLeverage,
-		"sellLeverage": req.SellLeverage,
+	if _, err := s.SetMarginMode(ctx, &SetMarginModeRequest{SetMarginMode: req.TradeMode}); err != nil {
+		return nil, err
 	}
+	return &SwitchIsolatedResponse{Category: req.Category, Symbol: req.Symbol}, nil
+}
 
-	resp, err := s.client.doRequest(ctx, "POST", "/v3/private/position/switch-isolated", params, true)
+// SetMarginMode sets the account-wide isolated or cross margin mode.
+func (s *PositionService) SetMarginMode(ctx context.Context, req *SetMarginModeRequest) (*SetMarginModeResponse, error) {
+	params := map[string]interface{}{"setMarginMode": req.SetMarginMode}
+	resp, err := s.client.doRequest(ctx, "POST", "/cloud/trade/v3/position/set-margin-mode", params, true)
 	if err != nil {
 		return nil, err
 	}
 
-	var result SwitchIsolatedResponse
+	var result SetMarginModeResponse
 	if err := json.Unmarshal(resp.Result, &result); err != nil {
-		return nil, fmt.Errorf("failed to unmarshal switch isolated response: %w", err)
+		return nil, fmt.Errorf("failed to unmarshal set margin mode response: %w", err)
 	}
-
 	return &result, nil
 }
 
@@ -240,11 +261,9 @@ func (s *PositionService) SetTradingStop(ctx context.Context, req *SetTradingSto
 	if req.SlOrderType != "" {
 		params["slOrderType"] = req.SlOrderType
 	}
-	if req.PositionIdx != 0 {
-		params["positionIdx"] = req.PositionIdx
-	}
+	params["positionIdx"] = req.PositionIdx
 
-	resp, err := s.client.doRequest(ctx, "POST", "/v3/private/position/trading-stop", params, true)
+	resp, err := s.client.doRequest(ctx, "POST", "/cloud/trade/v3/position/trading-stop", params, true)
 	if err != nil {
 		return nil, err
 	}
@@ -258,25 +277,20 @@ func (s *PositionService) SetTradingStop(ctx context.Context, req *SetTradingSto
 }
 
 func (s *PositionService) SetRiskLimit(ctx context.Context, req *SetRiskLimitRequest) (*SetRiskLimitResponse, error) {
-	params := map[string]interface{}{
-		"category": req.Category,
-		"symbol":   req.Symbol,
-		"riskId":   req.RiskID,
-	}
+	return nil, fmt.Errorf("SetRiskLimit is no longer supported by Zoomex V3; use ConfirmNewRiskLimit after adjusting the position")
+}
 
-	if req.PositionIdx != 0 {
-		params["positionIdx"] = req.PositionIdx
-	}
-
-	resp, err := s.client.doRequest(ctx, "POST", "/v3/private/position/set-risk-limit", params, true)
+// ConfirmNewRiskLimit confirms that a reduce-only risk-limit adjustment is complete.
+func (s *PositionService) ConfirmNewRiskLimit(ctx context.Context, req *ConfirmNewRiskLimitRequest) (*ConfirmNewRiskLimitResponse, error) {
+	params := map[string]interface{}{"category": req.Category, "symbol": req.Symbol}
+	resp, err := s.client.doRequest(ctx, "POST", "/cloud/trade/v3/position/confirm-pending-mmr", params, true)
 	if err != nil {
 		return nil, err
 	}
 
-	var result SetRiskLimitResponse
+	var result ConfirmNewRiskLimitResponse
 	if err := json.Unmarshal(resp.Result, &result); err != nil {
-		return nil, fmt.Errorf("failed to unmarshal set risk limit response: %w", err)
+		return nil, fmt.Errorf("failed to unmarshal confirm new risk limit response: %w", err)
 	}
-
 	return &result, nil
 }

@@ -77,17 +77,12 @@ func main() {
 	fmt.Printf("Trading stop set successfully!\n")
 	fmt.Printf("  Symbol: %s\n", tradingStopResp.Symbol)
 
-	fmt.Println("\n=== Switch to Isolated Margin ===")
-	isolatedResp, err := client.Position.SwitchIsolated(ctx, &zoomex.SwitchIsolatedRequest{
-		Category:     zoomex.CategoryLinear,
-		Symbol:       "BTCUSDT",
-		TradeMode:    zoomex.MarginModeIsolated,
-		BuyLeverage:  "10",
-		SellLeverage: "10",
+	fmt.Println("\n=== Set Isolated Margin Mode ===")
+	marginModeResp, err := client.Position.SetMarginMode(ctx, &zoomex.SetMarginModeRequest{
+		SetMarginMode: zoomex.MarginModeIsolated,
 	})
 	if err != nil {
-		log.Fatalf("Failed to switch to isolated margin: %v", err)
+		log.Fatalf("Failed to set isolated margin mode: %v", err)
 	}
-	fmt.Printf("Switched to isolated margin successfully!\n")
-	fmt.Printf("  Symbol: %s\n", isolatedResp.Symbol)
+	fmt.Printf("Margin mode set successfully; returned %d reasons.\n", len(marginModeResp.Reasons))
 }

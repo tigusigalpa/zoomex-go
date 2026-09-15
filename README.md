@@ -1,14 +1,22 @@
-# zoomex-go
+# Zoomex Golang Client/SDK/Library
 
-![Zoomex Golang Client SDK](https://github.com/user-attachments/assets/12509388-9e00-4dff-9e03-bc5124b0177c)
+![Zoomex Golang Client SDK](https://i.postimg.cc/YqDcCHvh/zoomex-golang-hero-banner.jpg)
 
-Go client for [Zoomex](https://www.zoomex.com) cryptocurrency exchange API v3. Covers REST and WebSocket endpoints.
+[![CI](https://github.com/tigusigalpa/zoomex-go/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tigusigalpa/zoomex-go/actions/workflows/ci.yml)
+[![Tests](https://github.com/tigusigalpa/zoomex-go/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/tigusigalpa/zoomex-go/actions/workflows/test.yml)
+[![CodeQL](https://github.com/tigusigalpa/zoomex-go/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/tigusigalpa/zoomex-go/actions/workflows/codeql.yml)
+[![Codecov](https://codecov.io/gh/tigusigalpa/zoomex-go/graph/badge.svg)](https://codecov.io/gh/tigusigalpa/zoomex-go)
+[![Go Reference](https://pkg.go.dev/badge/github.com/tigusigalpa/zoomex-go.svg)](https://pkg.go.dev/github.com/tigusigalpa/zoomex-go)
+[![Go version](https://img.shields.io/badge/Go-1.21+-00ADD8?style=flat-square&logo=go)](https://go.dev/)
+[![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+
+Go client for the verified [Zoomex](https://www.zoomex.com) V3 REST endpoints and V3/V5 WebSocket endpoints.
 
 If you're building a trading bot, market data collector, or portfolio tracker in Go and need to interact with Zoomex —
 this package wraps the whole v3 API so you don't have to deal with raw HTTP requests, signature generation, or WebSocket
 connection management yourself.
 
-Works with both testnet and mainnet. Supports linear and inverse perpetual contracts.
+Works with both testnet and mainnet. Supports spot, linear, and inverse markets.
 
 ## Install
 
@@ -55,7 +63,7 @@ ws := zoomex.NewWebSocket(
 )
 defer ws.Close()
 
-err := ws.SubscribeOrderbook("BTCUSDT", func(data *zoomex.OrderbookData) {
+err := ws.SubscribeOrderbookWithCategory(zoomex.CategoryLinear, "BTCUSDT", func(data *zoomex.OrderbookData) {
     log.Printf("Orderbook: %+v\n", data)
 })
 if err != nil {
@@ -65,7 +73,7 @@ if err != nil {
 select {} // block
 ```
 
-More examples in [examples/](examples/).
+More examples in [examples/](examples).
 
 ## Supported endpoints
 
@@ -89,20 +97,15 @@ More examples in [examples/](examples/).
 
 ### Account
 
-- Wallet Balance, Upgrade Status
+- Wallet Balance (`UNIFIED` account)
 
 ### Asset
 
-- Coin Exchange History, Delivery Record, Settlement Record
-- Asset Info, All Coins Balance, Single Coin Balance
-- Internal Transfer Records, Sub UID List
-- Create Internal Transfer, Create Subaccount Transfer
-- Deposit Records, Withdrawal Records, Coin Info
-- Withdraw, Cancel Withdrawal
+The legacy `AssetService` is retained for source compatibility but is not part of the verified V3 surface. Current asset endpoints use the separate V1 signing scheme and several payloads differ from the previous implementation. Do not use these methods for new integrations until that migration is complete.
 
 ### WebSocket
 
-- **Public:** Orderbook
+- **Public V5:** Orderbook (linear by default; spot/inverse via `SubscribeOrderbookWithCategory`)
 - **Private:** Order, Position, Execution, Wallet
 
 ## Configuration
@@ -131,10 +134,10 @@ ws := zoomex.NewWebSocket(
 
 Base URLs used under the hood:
 
-|             | REST                                 | WebSocket                                    |
-|-------------|--------------------------------------|----------------------------------------------|
-| **Mainnet** | `https://openapi.zoomex.com`         | `wss://stream.zoomex.com/v3/private`         |
-| **Testnet** | `https://openapi-testnet.zoomex.com` | `wss://stream-testnet.zoomex.com/v3/private` |
+|             | REST                                 | Private WebSocket                     | Public WebSocket                                |
+|-------------|--------------------------------------|--------------------------------------|-------------------------------------------------|
+| **Mainnet** | `https://openapi.zoomex.com`         | `wss://stream.zoomex.com/v3/private` | `wss://stream.zoomex.com/v5/public/{category}` |
+| **Testnet** | `https://openapi-testnet.zoomex.com` | `wss://stream-testnet.zoomex.com/v3/private` | `wss://stream-testnet.zoomex.com/v5/public/{category}` |
 
 ## Authentication
 
