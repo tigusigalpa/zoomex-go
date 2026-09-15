@@ -6,10 +6,12 @@ import (
 	"fmt"
 )
 
+// TradeService provides order and execution API operations.
 type TradeService struct {
 	client *Client
 }
 
+// PlaceOrderRequest specifies a new order and its optional execution controls.
 type PlaceOrderRequest struct {
 	Category              Category    `json:"category"`
 	Symbol                string      `json:"symbol"`
@@ -41,11 +43,13 @@ type PlaceOrderRequest struct {
 	PositionIdx           int         `json:"positionIdx,omitempty"`
 }
 
+// PlaceOrderResponse contains identifiers assigned to a new order.
 type PlaceOrderResponse struct {
 	OrderID     string `json:"orderId"`
 	OrderLinkID string `json:"orderLinkId"`
 }
 
+// AmendOrderRequest specifies changes to an existing order.
 type AmendOrderRequest struct {
 	Category    Category `json:"category"`
 	Symbol      string   `json:"symbol"`
@@ -59,11 +63,13 @@ type AmendOrderRequest struct {
 	SlTriggerBy string   `json:"slTriggerBy,omitempty"`
 }
 
+// AmendOrderResponse contains identifiers for an amended order.
 type AmendOrderResponse struct {
 	OrderID     string `json:"orderId"`
 	OrderLinkID string `json:"orderLinkId"`
 }
 
+// CancelOrderRequest identifies an order to cancel.
 type CancelOrderRequest struct {
 	Category    Category `json:"category"`
 	Symbol      string   `json:"symbol"`
@@ -72,11 +78,13 @@ type CancelOrderRequest struct {
 	OrderFilter string   `json:"orderFilter,omitempty"`
 }
 
+// CancelOrderResponse contains identifiers for a cancellation request.
 type CancelOrderResponse struct {
 	OrderID     string `json:"orderId"`
 	OrderLinkID string `json:"orderLinkId"`
 }
 
+// GetOpenOrdersRequest filters active and recently closed orders.
 type GetOpenOrdersRequest struct {
 	Category    Category `json:"category"`
 	Symbol      string   `json:"symbol,omitempty"`
@@ -90,12 +98,14 @@ type GetOpenOrdersRequest struct {
 	Cursor      string   `json:"cursor,omitempty"`
 }
 
+// OpenOrdersResponse contains orders and a pagination cursor.
 type OpenOrdersResponse struct {
 	Category       Category `json:"category"`
 	List           []Order  `json:"list"`
 	NextPageCursor string   `json:"nextPageCursor"`
 }
 
+// Order describes an order returned by the Zoomex API.
 type Order struct {
 	OrderID            string      `json:"orderId"`
 	OrderLinkID        string      `json:"orderLinkId"`
@@ -135,6 +145,7 @@ type Order struct {
 	UpdatedTime        string      `json:"updatedTime"`
 }
 
+// CancelAllOrdersRequest selects orders to cancel in bulk.
 type CancelAllOrdersRequest struct {
 	Category      Category `json:"category"`
 	Symbol        string   `json:"symbol,omitempty"`
@@ -144,6 +155,7 @@ type CancelAllOrdersRequest struct {
 	StopOrderType string   `json:"stopOrderType,omitempty"`
 }
 
+// CancelAllOrdersResponse contains the bulk cancellation results.
 type CancelAllOrdersResponse struct {
 	List []struct {
 		OrderID     string `json:"orderId"`
@@ -151,6 +163,7 @@ type CancelAllOrdersResponse struct {
 	} `json:"list"`
 }
 
+// GetOrderHistoryRequest filters historical orders.
 type GetOrderHistoryRequest struct {
 	Category    Category    `json:"category"`
 	Symbol      string      `json:"symbol,omitempty"`
@@ -165,12 +178,14 @@ type GetOrderHistoryRequest struct {
 	Cursor      string      `json:"cursor,omitempty"`
 }
 
+// OrderHistoryResponse contains historical orders and a pagination cursor.
 type OrderHistoryResponse struct {
 	Category       Category `json:"category"`
 	List           []Order  `json:"list"`
 	NextPageCursor string   `json:"nextPageCursor"`
 }
 
+// GetTradeHistoryRequest filters historical executions.
 type GetTradeHistoryRequest struct {
 	Category    Category `json:"category"`
 	Symbol      string   `json:"symbol,omitempty"`
@@ -184,12 +199,14 @@ type GetTradeHistoryRequest struct {
 	Cursor      string   `json:"cursor,omitempty"`
 }
 
+// TradeHistoryResponse contains executions and a pagination cursor.
 type TradeHistoryResponse struct {
 	Category       Category    `json:"category"`
 	List           []Execution `json:"list"`
 	NextPageCursor string      `json:"nextPageCursor"`
 }
 
+// Execution describes a completed order execution.
 type Execution struct {
 	Symbol          string    `json:"symbol"`
 	OrderID         string    `json:"orderId"`
@@ -218,6 +235,7 @@ type Execution struct {
 	ClosedSize      string    `json:"closedSize"`
 }
 
+// PlaceOrder creates a new order.
 func (s *TradeService) PlaceOrder(ctx context.Context, req *PlaceOrderRequest) (*PlaceOrderResponse, error) {
 	params := map[string]interface{}{
 		"category":  req.Category,
@@ -310,6 +328,7 @@ func (s *TradeService) PlaceOrder(ctx context.Context, req *PlaceOrderRequest) (
 	return &result, nil
 }
 
+// AmendOrder changes an existing order.
 func (s *TradeService) AmendOrder(ctx context.Context, req *AmendOrderRequest) (*AmendOrderResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,
@@ -354,6 +373,7 @@ func (s *TradeService) AmendOrder(ctx context.Context, req *AmendOrderRequest) (
 	return &result, nil
 }
 
+// CancelOrder cancels an order identified by req.
 func (s *TradeService) CancelOrder(ctx context.Context, req *CancelOrderRequest) (*CancelOrderResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,
@@ -383,6 +403,7 @@ func (s *TradeService) CancelOrder(ctx context.Context, req *CancelOrderRequest)
 	return &result, nil
 }
 
+// GetOpenOrders returns active or recently closed orders matching req.
 func (s *TradeService) GetOpenOrders(ctx context.Context, req *GetOpenOrdersRequest) (*OpenOrdersResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,
@@ -429,6 +450,7 @@ func (s *TradeService) GetOpenOrders(ctx context.Context, req *GetOpenOrdersRequ
 	return &result, nil
 }
 
+// CancelAllOrders cancels every order selected by req.
 func (s *TradeService) CancelAllOrders(ctx context.Context, req *CancelAllOrdersRequest) (*CancelAllOrdersResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,
@@ -463,6 +485,7 @@ func (s *TradeService) CancelAllOrders(ctx context.Context, req *CancelAllOrders
 	return &result, nil
 }
 
+// GetOrderHistory returns historical orders matching req.
 func (s *TradeService) GetOrderHistory(ctx context.Context, req *GetOrderHistoryRequest) (*OrderHistoryResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,
@@ -512,6 +535,7 @@ func (s *TradeService) GetOrderHistory(ctx context.Context, req *GetOrderHistory
 	return &result, nil
 }
 
+// GetTradeHistory returns historical executions matching req.
 func (s *TradeService) GetTradeHistory(ctx context.Context, req *GetTradeHistoryRequest) (*TradeHistoryResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,

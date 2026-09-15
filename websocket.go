@@ -12,6 +12,9 @@ import (
 	"github.com/gorilla/websocket"
 )
 
+// MainnetWebSocketURL and TestnetWebSocketURL are the private WebSocket
+// endpoints. The remaining constants provide public WebSocket endpoints by
+// environment and market category.
 const (
 	MainnetWebSocketURL = "wss://stream.zoomex.com/v3/private"
 	TestnetWebSocketURL = "wss://stream-testnet.zoomex.com/v3/private"
@@ -29,6 +32,7 @@ const (
 	TestnetPublicWebSocketURL = TestnetPublicWebSocketLinearURL
 )
 
+// WebSocket manages Zoomex public and private WebSocket subscriptions.
 type WebSocket struct {
 	apiKey    string
 	secretKey string
@@ -53,12 +57,14 @@ type WebSocket struct {
 	onOrderbookUpdate func(*OrderbookData)
 }
 
+// WSMessage is a command sent to the Zoomex WebSocket API.
 type WSMessage struct {
 	Op   string        `json:"op"`
 	Args []interface{} `json:"args,omitempty"`
 	Req  string        `json:"req_id,omitempty"`
 }
 
+// WSResponse is a message received from the Zoomex WebSocket API.
 type WSResponse struct {
 	Success bool            `json:"success"`
 	RetMsg  string          `json:"ret_msg"`
@@ -69,6 +75,7 @@ type WSResponse struct {
 	Type    string          `json:"type,omitempty"`
 }
 
+// OrderUpdateData describes a private order-stream update.
 type OrderUpdateData struct {
 	Category    Category    `json:"category"`
 	OrderID     string      `json:"orderId"`
@@ -83,6 +90,7 @@ type OrderUpdateData struct {
 	UpdatedTime string      `json:"updatedTime"`
 }
 
+// PositionUpdateData describes a private position-stream update.
 type PositionUpdateData struct {
 	Category       Category `json:"category"`
 	Symbol         string   `json:"symbol"`
@@ -98,6 +106,7 @@ type PositionUpdateData struct {
 	UpdatedTime    string   `json:"updatedTime"`
 }
 
+// ExecutionUpdateData describes a private execution-stream update.
 type ExecutionUpdateData struct {
 	Category    Category  `json:"category"`
 	Symbol      string    `json:"symbol"`
@@ -114,6 +123,7 @@ type ExecutionUpdateData struct {
 	IsMaker     bool      `json:"isMaker"`
 }
 
+// WalletUpdateData describes a private wallet-stream update.
 type WalletUpdateData struct {
 	AccountType            AccountType   `json:"accountType"`
 	AccountIMRate          string        `json:"accountIMRate"`
@@ -128,6 +138,7 @@ type WalletUpdateData struct {
 	Coin                   []CoinBalance `json:"coin"`
 }
 
+// OrderbookData describes a public orderbook-stream update.
 type OrderbookData struct {
 	Symbol   string     `json:"s"`
 	Bids     [][]string `json:"b"`
@@ -136,6 +147,7 @@ type OrderbookData struct {
 	Seq      int64      `json:"seq"`
 }
 
+// NewWebSocket creates a WebSocket configured with the supplied client options.
 func NewWebSocket(options ...ClientOption) *WebSocket {
 	ws := &WebSocket{
 		baseURL:       MainnetWebSocketURL,
@@ -463,6 +475,7 @@ func (ws *WebSocket) pingPublic(conn *websocket.Conn) {
 	}
 }
 
+// SubscribeOrder subscribes to private order updates.
 func (ws *WebSocket) SubscribeOrder(callback func(*OrderUpdateData)) error {
 	if callback == nil {
 		return fmt.Errorf("order callback must not be nil")
@@ -473,6 +486,7 @@ func (ws *WebSocket) SubscribeOrder(callback func(*OrderUpdateData)) error {
 	return ws.subscribePrivate("order")
 }
 
+// SubscribePosition subscribes to private position updates.
 func (ws *WebSocket) SubscribePosition(callback func(*PositionUpdateData)) error {
 	if callback == nil {
 		return fmt.Errorf("position callback must not be nil")
@@ -483,6 +497,7 @@ func (ws *WebSocket) SubscribePosition(callback func(*PositionUpdateData)) error
 	return ws.subscribePrivate("position")
 }
 
+// SubscribeExecution subscribes to private execution updates.
 func (ws *WebSocket) SubscribeExecution(callback func(*ExecutionUpdateData)) error {
 	if callback == nil {
 		return fmt.Errorf("execution callback must not be nil")
@@ -493,6 +508,7 @@ func (ws *WebSocket) SubscribeExecution(callback func(*ExecutionUpdateData)) err
 	return ws.subscribePrivate("execution")
 }
 
+// SubscribeWallet subscribes to private wallet updates.
 func (ws *WebSocket) SubscribeWallet(callback func(*WalletUpdateData)) error {
 	if callback == nil {
 		return fmt.Errorf("wallet callback must not be nil")
@@ -522,6 +538,7 @@ func (ws *WebSocket) SubscribeOrderbook(symbol string, callback func(*OrderbookD
 	return ws.SubscribeOrderbookWithCategory(CategoryLinear, symbol, callback)
 }
 
+// SubscribeOrderbookWithCategory subscribes to an orderbook for a market category and symbol.
 func (ws *WebSocket) SubscribeOrderbookWithCategory(category Category, symbol string, callback func(*OrderbookData)) error {
 	if symbol == "" {
 		return fmt.Errorf("orderbook symbol must not be empty")
@@ -546,6 +563,7 @@ func (ws *WebSocket) SubscribeOrderbookWithCategory(category Category, symbol st
 	return nil
 }
 
+// Close closes all active private and public WebSocket connections.
 func (ws *WebSocket) Close() error {
 	ws.privateWriteMu.Lock()
 	ws.publicWriteMu.Lock()

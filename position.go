@@ -6,10 +6,12 @@ import (
 	"fmt"
 )
 
+// PositionService provides position and margin-management API operations.
 type PositionService struct {
 	client *Client
 }
 
+// GetPositionInfoRequest filters open positions.
 type GetPositionInfoRequest struct {
 	Category   Category `json:"category"`
 	Symbol     string   `json:"symbol,omitempty"`
@@ -19,12 +21,14 @@ type GetPositionInfoRequest struct {
 	Cursor     string   `json:"cursor,omitempty"`
 }
 
+// PositionInfoResponse contains positions and a pagination cursor.
 type PositionInfoResponse struct {
 	Category       Category   `json:"category"`
 	List           []Position `json:"list"`
 	NextPageCursor string     `json:"nextPageCursor"`
 }
 
+// Position describes an open or recently closed position.
 type Position struct {
 	PositionIdx      int      `json:"positionIdx"`
 	RiskID           int      `json:"riskId"`
@@ -55,6 +59,7 @@ type Position struct {
 	UpdatedTime      string   `json:"updatedTime"`
 }
 
+// SetLeverageRequest specifies the leverage for a market.
 type SetLeverageRequest struct {
 	Category     Category `json:"category"`
 	Symbol       string   `json:"symbol"`
@@ -62,6 +67,7 @@ type SetLeverageRequest struct {
 	SellLeverage string   `json:"sellLeverage"`
 }
 
+// SetLeverageResponse confirms the leverage configured for a market.
 type SetLeverageResponse struct {
 	Category     Category `json:"category"`
 	Symbol       string   `json:"symbol"`
@@ -69,6 +75,7 @@ type SetLeverageResponse struct {
 	SellLeverage string   `json:"sellLeverage"`
 }
 
+// SwitchIsolatedRequest specifies a market margin mode and leverage.
 type SwitchIsolatedRequest struct {
 	Category     Category   `json:"category"`
 	Symbol       string     `json:"symbol"`
@@ -77,6 +84,7 @@ type SwitchIsolatedRequest struct {
 	SellLeverage string     `json:"sellLeverage"`
 }
 
+// SwitchIsolatedResponse confirms a legacy isolated-margin mode request.
 type SwitchIsolatedResponse struct {
 	Category Category `json:"category"`
 	Symbol   string   `json:"symbol"`
@@ -87,6 +95,7 @@ type SetMarginModeRequest struct {
 	SetMarginMode MarginMode `json:"setMarginMode"`
 }
 
+// SetMarginModeResponse contains reasons a margin-mode change could not be applied.
 type SetMarginModeResponse struct {
 	Reasons []struct {
 		ReasonCode string `json:"reasonCode"`
@@ -94,6 +103,7 @@ type SetMarginModeResponse struct {
 	} `json:"reasons"`
 }
 
+// SetTradingStopRequest specifies take-profit, stop-loss, or trailing-stop settings.
 type SetTradingStopRequest struct {
 	Category     Category `json:"category"`
 	Symbol       string   `json:"symbol"`
@@ -113,11 +123,13 @@ type SetTradingStopRequest struct {
 	PositionIdx  int      `json:"positionIdx,omitempty"`
 }
 
+// SetTradingStopResponse confirms a trading-stop update.
 type SetTradingStopResponse struct {
 	Category Category `json:"category"`
 	Symbol   string   `json:"symbol"`
 }
 
+// SetRiskLimitRequest specifies a legacy risk-limit change.
 type SetRiskLimitRequest struct {
 	Category    Category `json:"category"`
 	Symbol      string   `json:"symbol"`
@@ -125,6 +137,7 @@ type SetRiskLimitRequest struct {
 	PositionIdx int      `json:"positionIdx,omitempty"`
 }
 
+// SetRiskLimitResponse confirms a legacy risk-limit change.
 type SetRiskLimitResponse struct {
 	Category Category `json:"category"`
 	RiskID   int      `json:"riskId"`
@@ -137,8 +150,10 @@ type ConfirmNewRiskLimitRequest struct {
 	Symbol   string   `json:"symbol"`
 }
 
+// ConfirmNewRiskLimitResponse confirms a pending maintenance-margin update.
 type ConfirmNewRiskLimitResponse struct{}
 
+// GetPositionInfo returns positions matching req.
 func (s *PositionService) GetPositionInfo(ctx context.Context, req *GetPositionInfoRequest) (*PositionInfoResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,
@@ -173,6 +188,7 @@ func (s *PositionService) GetPositionInfo(ctx context.Context, req *GetPositionI
 	return &result, nil
 }
 
+// SetLeverage configures buy and sell leverage for a market.
 func (s *PositionService) SetLeverage(ctx context.Context, req *SetLeverageRequest) (*SetLeverageResponse, error) {
 	params := map[string]interface{}{
 		"category":     req.Category,
@@ -194,6 +210,7 @@ func (s *PositionService) SetLeverage(ctx context.Context, req *SetLeverageReque
 	return &result, nil
 }
 
+// SwitchIsolated applies a legacy margin-mode request through SetMarginMode.
 func (s *PositionService) SwitchIsolated(ctx context.Context, req *SwitchIsolatedRequest) (*SwitchIsolatedResponse, error) {
 	if _, err := s.SetMarginMode(ctx, &SetMarginModeRequest{SetMarginMode: req.TradeMode}); err != nil {
 		return nil, err
@@ -216,6 +233,7 @@ func (s *PositionService) SetMarginMode(ctx context.Context, req *SetMarginModeR
 	return &result, nil
 }
 
+// SetTradingStop configures take-profit, stop-loss, and trailing-stop settings.
 func (s *PositionService) SetTradingStop(ctx context.Context, req *SetTradingStopRequest) (*SetTradingStopResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,
@@ -276,6 +294,7 @@ func (s *PositionService) SetTradingStop(ctx context.Context, req *SetTradingSto
 	return &result, nil
 }
 
+// SetRiskLimit returns an error because the current Zoomex V3 API retired this operation.
 func (s *PositionService) SetRiskLimit(ctx context.Context, req *SetRiskLimitRequest) (*SetRiskLimitResponse, error) {
 	return nil, fmt.Errorf("SetRiskLimit is no longer supported by Zoomex V3; use ConfirmNewRiskLimit after adjusting the position")
 }

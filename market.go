@@ -6,15 +6,18 @@ import (
 	"fmt"
 )
 
+// MarketService provides public market-data API operations.
 type MarketService struct {
 	client *Client
 }
 
+// ServerTimeResponse contains the server time in seconds and nanoseconds.
 type ServerTimeResponse struct {
 	TimeSecond string `json:"timeSecond"`
 	TimeNano   string `json:"timeNano"`
 }
 
+// GetKlineRequest specifies a candlestick series to query.
 type GetKlineRequest struct {
 	Category Category `json:"category"`
 	Symbol   string   `json:"symbol"`
@@ -24,12 +27,14 @@ type GetKlineRequest struct {
 	Limit    int      `json:"limit,omitempty"`
 }
 
+// KlineResponse contains candlesticks for one market.
 type KlineResponse struct {
 	Category Category   `json:"category"`
 	Symbol   string     `json:"symbol"`
 	List     [][]string `json:"list"`
 }
 
+// GetInstrumentsInfoRequest filters instrument metadata.
 type GetInstrumentsInfoRequest struct {
 	Category Category `json:"category"`
 	Symbol   string   `json:"symbol,omitempty"`
@@ -39,12 +44,14 @@ type GetInstrumentsInfoRequest struct {
 	Cursor   string   `json:"cursor,omitempty"`
 }
 
+// InstrumentsInfoResponse contains instrument metadata and a pagination cursor.
 type InstrumentsInfoResponse struct {
 	Category       Category     `json:"category"`
 	List           []Instrument `json:"list"`
 	NextPageCursor string       `json:"nextPageCursor"`
 }
 
+// Instrument describes a tradable Zoomex market.
 type Instrument struct {
 	Symbol          string `json:"symbol"`
 	ContractType    string `json:"contractType"`
@@ -76,12 +83,14 @@ type Instrument struct {
 	SettleCoin         string `json:"settleCoin"`
 }
 
+// GetOrderbookRequest specifies an orderbook snapshot to query.
 type GetOrderbookRequest struct {
 	Category Category `json:"category"`
 	Symbol   string   `json:"symbol"`
 	Limit    int      `json:"limit,omitempty"`
 }
 
+// OrderbookResponse contains an orderbook snapshot.
 type OrderbookResponse struct {
 	Symbol    string     `json:"s"`
 	Bids      [][]string `json:"b"`
@@ -90,6 +99,7 @@ type OrderbookResponse struct {
 	UpdateID  int64      `json:"u"`
 }
 
+// GetTickersRequest filters ticker data by category and optional symbol.
 type GetTickersRequest struct {
 	Category Category `json:"category"`
 	Symbol   string   `json:"symbol,omitempty"`
@@ -97,11 +107,13 @@ type GetTickersRequest struct {
 	ExpDate  string   `json:"expDate,omitempty"`
 }
 
+// TickersResponse contains ticker data for a market category.
 type TickersResponse struct {
 	Category Category `json:"category"`
 	List     []Ticker `json:"list"`
 }
 
+// Ticker contains 24-hour statistics and pricing for one market.
 type Ticker struct {
 	Symbol                 string `json:"symbol"`
 	LastPrice              string `json:"lastPrice"`
@@ -128,6 +140,7 @@ type Ticker struct {
 	Bid1Size               string `json:"bid1Size"`
 }
 
+// GetFundingRateHistoryRequest filters funding-rate history.
 type GetFundingRateHistoryRequest struct {
 	Category  Category `json:"category"`
 	Symbol    string   `json:"symbol"`
@@ -136,17 +149,20 @@ type GetFundingRateHistoryRequest struct {
 	Limit     int      `json:"limit,omitempty"`
 }
 
+// FundingRateHistoryResponse contains historical funding rates.
 type FundingRateHistoryResponse struct {
 	Category Category           `json:"category"`
 	List     []FundingRateEntry `json:"list"`
 }
 
+// FundingRateEntry describes a historical funding rate.
 type FundingRateEntry struct {
 	Symbol               string `json:"symbol"`
 	FundingRate          string `json:"fundingRate"`
 	FundingRateTimestamp string `json:"fundingRateTimestamp"`
 }
 
+// GetPublicTradingHistoryRequest filters recent public trades.
 type GetPublicTradingHistoryRequest struct {
 	Category Category `json:"category"`
 	Symbol   string   `json:"symbol"`
@@ -154,11 +170,13 @@ type GetPublicTradingHistoryRequest struct {
 	Limit    int      `json:"limit,omitempty"`
 }
 
+// PublicTradingHistoryResponse contains recent public trades.
 type PublicTradingHistoryResponse struct {
 	Category Category      `json:"category"`
 	List     []PublicTrade `json:"list"`
 }
 
+// PublicTrade describes a public market execution.
 type PublicTrade struct {
 	ExecID       string    `json:"execId"`
 	Symbol       string    `json:"symbol"`
@@ -169,16 +187,19 @@ type PublicTrade struct {
 	IsBlockTrade bool      `json:"isBlockTrade"`
 }
 
+// GetRiskLimitRequest filters market risk-limit tiers.
 type GetRiskLimitRequest struct {
 	Category Category `json:"category"`
 	Symbol   string   `json:"symbol,omitempty"`
 }
 
+// RiskLimitResponse contains risk-limit tiers for a market category.
 type RiskLimitResponse struct {
 	Category Category    `json:"category"`
 	List     []RiskLimit `json:"list"`
 }
 
+// RiskLimit describes one risk-limit tier.
 type RiskLimit struct {
 	ID                int    `json:"id"`
 	Symbol            string `json:"symbol"`
@@ -189,6 +210,7 @@ type RiskLimit struct {
 	MaxLeverage       string `json:"maxLeverage"`
 }
 
+// GetServerTime returns the current Zoomex server time.
 func (s *MarketService) GetServerTime(ctx context.Context) (*ServerTimeResponse, error) {
 	resp, err := s.client.doRequest(ctx, "GET", "/cloud/trade/v3/market/time", nil, false)
 	if err != nil {
@@ -203,6 +225,7 @@ func (s *MarketService) GetServerTime(ctx context.Context) (*ServerTimeResponse,
 	return &result, nil
 }
 
+// GetKline returns candlesticks matching req.
 func (s *MarketService) GetKline(ctx context.Context, req *GetKlineRequest) (*KlineResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,
@@ -232,6 +255,7 @@ func (s *MarketService) GetKline(ctx context.Context, req *GetKlineRequest) (*Kl
 	return &result, nil
 }
 
+// GetMarkPriceKline returns mark-price candlesticks matching req.
 func (s *MarketService) GetMarkPriceKline(ctx context.Context, req *GetKlineRequest) (*KlineResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,
@@ -261,6 +285,7 @@ func (s *MarketService) GetMarkPriceKline(ctx context.Context, req *GetKlineRequ
 	return &result, nil
 }
 
+// GetIndexPriceKline returns index-price candlesticks matching req.
 func (s *MarketService) GetIndexPriceKline(ctx context.Context, req *GetKlineRequest) (*KlineResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,
@@ -290,6 +315,7 @@ func (s *MarketService) GetIndexPriceKline(ctx context.Context, req *GetKlineReq
 	return &result, nil
 }
 
+// GetPremiumIndexPriceKline returns premium-index candlesticks matching req.
 func (s *MarketService) GetPremiumIndexPriceKline(ctx context.Context, req *GetKlineRequest) (*KlineResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,
@@ -319,6 +345,7 @@ func (s *MarketService) GetPremiumIndexPriceKline(ctx context.Context, req *GetK
 	return &result, nil
 }
 
+// GetInstrumentsInfo returns instrument metadata matching req.
 func (s *MarketService) GetInstrumentsInfo(ctx context.Context, req *GetInstrumentsInfoRequest) (*InstrumentsInfoResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,
@@ -352,6 +379,7 @@ func (s *MarketService) GetInstrumentsInfo(ctx context.Context, req *GetInstrume
 	return &result, nil
 }
 
+// GetOrderbook returns an orderbook snapshot matching req.
 func (s *MarketService) GetOrderbook(ctx context.Context, req *GetOrderbookRequest) (*OrderbookResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,
@@ -374,6 +402,7 @@ func (s *MarketService) GetOrderbook(ctx context.Context, req *GetOrderbookReque
 	return &result, nil
 }
 
+// GetTickers returns ticker data matching req.
 func (s *MarketService) GetTickers(ctx context.Context, req *GetTickersRequest) (*TickersResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,
@@ -394,6 +423,7 @@ func (s *MarketService) GetTickers(ctx context.Context, req *GetTickersRequest) 
 	return &result, nil
 }
 
+// GetFundingRateHistory returns funding-rate history matching req.
 func (s *MarketService) GetFundingRateHistory(ctx context.Context, req *GetFundingRateHistoryRequest) (*FundingRateHistoryResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,
@@ -422,6 +452,7 @@ func (s *MarketService) GetFundingRateHistory(ctx context.Context, req *GetFundi
 	return &result, nil
 }
 
+// GetPublicTradingHistory returns recent public trades matching req.
 func (s *MarketService) GetPublicTradingHistory(ctx context.Context, req *GetPublicTradingHistoryRequest) (*PublicTradingHistoryResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,
@@ -444,6 +475,7 @@ func (s *MarketService) GetPublicTradingHistory(ctx context.Context, req *GetPub
 	return &result, nil
 }
 
+// GetRiskLimit returns market risk-limit tiers matching req.
 func (s *MarketService) GetRiskLimit(ctx context.Context, req *GetRiskLimitRequest) (*RiskLimitResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,

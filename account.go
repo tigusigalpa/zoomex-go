@@ -6,19 +6,23 @@ import (
 	"fmt"
 )
 
+// AccountService provides account-related API operations.
 type AccountService struct {
 	client *Client
 }
 
+// GetWalletBalanceRequest specifies the account and optional coin to query.
 type GetWalletBalanceRequest struct {
 	AccountType AccountType `json:"accountType"`
 	Coin        string      `json:"coin,omitempty"`
 }
 
+// WalletBalanceResponse contains balances grouped by account.
 type WalletBalanceResponse struct {
 	List []WalletBalance `json:"list"`
 }
 
+// WalletBalance contains balances and margin metrics for one account.
 type WalletBalance struct {
 	AccountType            AccountType   `json:"accountType"`
 	AccountLTV             string        `json:"accountLTV"`
@@ -34,6 +38,7 @@ type WalletBalance struct {
 	Coin                   []CoinBalance `json:"coin"`
 }
 
+// CoinBalance contains the balance and margin metrics for one coin.
 type CoinBalance struct {
 	Coin                string `json:"coin"`
 	Equity              string `json:"equity"`
@@ -54,12 +59,14 @@ type CoinBalance struct {
 	Locked              string `json:"locked"`
 }
 
+// GetUpgradeStatusResponse contains the historical unified-account upgrade status.
 type GetUpgradeStatusResponse struct {
 	UnifiedUpdateStatus struct {
 		Status string `json:"status"`
 	} `json:"unifiedUpdateStatus"`
 }
 
+// GetWalletBalance returns balances for the requested account and optional coin.
 func (s *AccountService) GetWalletBalance(ctx context.Context, req *GetWalletBalanceRequest) (*WalletBalanceResponse, error) {
 	params := map[string]interface{}{
 		"accountType": req.AccountType,
@@ -82,6 +89,7 @@ func (s *AccountService) GetWalletBalance(ctx context.Context, req *GetWalletBal
 	return &result, nil
 }
 
+// GetUpgradeStatus returns an error because the current Zoomex V3 API no longer exposes this operation.
 func (s *AccountService) GetUpgradeStatus(ctx context.Context) (*GetUpgradeStatusResponse, error) {
 	return nil, fmt.Errorf("GetUpgradeStatus is not available in the current Zoomex V3 API")
 }

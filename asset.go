@@ -6,10 +6,12 @@ import (
 	"fmt"
 )
 
+// AssetService provides asset, transfer, deposit, and withdrawal API operations.
 type AssetService struct {
 	client *Client
 }
 
+// GetCoinExchangeHistoryRequest filters coin exchange history records.
 type GetCoinExchangeHistoryRequest struct {
 	FromCoin string `json:"fromCoin,omitempty"`
 	ToCoin   string `json:"toCoin,omitempty"`
@@ -17,46 +19,52 @@ type GetCoinExchangeHistoryRequest struct {
 	Cursor   string `json:"cursor,omitempty"`
 }
 
+// CoinExchangeHistoryResponse contains coin exchange history records.
 type CoinExchangeHistoryResponse struct {
 	OrderBody      []ExchangeRecord `json:"orderBody"`
 	NextPageCursor string           `json:"nextPageCursor"`
 }
 
+// ExchangeRecord describes a completed coin exchange.
 type ExchangeRecord struct {
-	FromCoin       string `json:"fromCoin"`
-	FromAmount     string `json:"fromAmount"`
-	ToCoin         string `json:"toCoin"`
-	ToAmount       string `json:"toAmount"`
-	ExchangeRate   string `json:"exchangeRate"`
-	CreatedTime    string `json:"createdTime"`
-	ExchangeTxID   string `json:"exchangeTxId"`
+	FromCoin     string `json:"fromCoin"`
+	FromAmount   string `json:"fromAmount"`
+	ToCoin       string `json:"toCoin"`
+	ToAmount     string `json:"toAmount"`
+	ExchangeRate string `json:"exchangeRate"`
+	CreatedTime  string `json:"createdTime"`
+	ExchangeTxID string `json:"exchangeTxId"`
 }
 
+// GetDeliveryRecordRequest filters delivery records.
 type GetDeliveryRecordRequest struct {
-	Category  Category `json:"category"`
-	Symbol    string   `json:"symbol,omitempty"`
-	ExpDate   string   `json:"expDate,omitempty"`
-	Limit     int      `json:"limit,omitempty"`
-	Cursor    string   `json:"cursor,omitempty"`
+	Category Category `json:"category"`
+	Symbol   string   `json:"symbol,omitempty"`
+	ExpDate  string   `json:"expDate,omitempty"`
+	Limit    int      `json:"limit,omitempty"`
+	Cursor   string   `json:"cursor,omitempty"`
 }
 
+// DeliveryRecordResponse contains delivery records.
 type DeliveryRecordResponse struct {
 	Category       Category         `json:"category"`
 	List           []DeliveryRecord `json:"list"`
 	NextPageCursor string           `json:"nextPageCursor"`
 }
 
+// DeliveryRecord describes a delivered option position.
 type DeliveryRecord struct {
-	Symbol         string `json:"symbol"`
-	Side           string `json:"side"`
-	DeliveryTime   string `json:"deliveryTime"`
-	Strike         string `json:"strike"`
-	Fee            string `json:"fee"`
-	Position       string `json:"position"`
-	DeliveryPrice  string `json:"deliveryPrice"`
-	DeliveryRpl    string `json:"deliveryRpl"`
+	Symbol        string `json:"symbol"`
+	Side          string `json:"side"`
+	DeliveryTime  string `json:"deliveryTime"`
+	Strike        string `json:"strike"`
+	Fee           string `json:"fee"`
+	Position      string `json:"position"`
+	DeliveryPrice string `json:"deliveryPrice"`
+	DeliveryRpl   string `json:"deliveryRpl"`
 }
 
+// GetSettlementRecordRequest filters settlement records.
 type GetSettlementRecordRequest struct {
 	Category  Category `json:"category"`
 	Symbol    string   `json:"symbol,omitempty"`
@@ -66,59 +74,68 @@ type GetSettlementRecordRequest struct {
 	Cursor    string   `json:"cursor,omitempty"`
 }
 
+// SettlementRecordResponse contains settlement records.
 type SettlementRecordResponse struct {
 	Category       Category           `json:"category"`
 	List           []SettlementRecord `json:"list"`
 	NextPageCursor string             `json:"nextPageCursor"`
 }
 
+// SettlementRecord describes a session settlement.
 type SettlementRecord struct {
-	Symbol         string `json:"symbol"`
-	Side           string `json:"side"`
-	Size           string `json:"size"`
+	Symbol          string `json:"symbol"`
+	Side            string `json:"side"`
+	Size            string `json:"size"`
 	SessionAvgPrice string `json:"sessionAvgPrice"`
-	MarkPrice      string `json:"markPrice"`
-	RealisedPnl    string `json:"realisedPnl"`
-	CreatedTime    string `json:"createdTime"`
+	MarkPrice       string `json:"markPrice"`
+	RealisedPnl     string `json:"realisedPnl"`
+	CreatedTime     string `json:"createdTime"`
 }
 
+// GetAssetInfoRequest specifies the account and optional coin to query.
 type GetAssetInfoRequest struct {
 	AccountType AccountType `json:"accountType"`
 	Coin        string      `json:"coin,omitempty"`
 }
 
+// AssetInfoResponse contains spot-asset information.
 type AssetInfoResponse struct {
 	Spot struct {
-		Status            string `json:"status"`
-		Assets            []AssetInfo `json:"assets"`
+		Status string      `json:"status"`
+		Assets []AssetInfo `json:"assets"`
 	} `json:"spot"`
 }
 
+// AssetInfo describes the available, frozen, and withdrawable amount of a coin.
 type AssetInfo struct {
-	Coin            string `json:"coin"`
-	Frozen          string `json:"frozen"`
-	Free            string `json:"free"`
-	Withdraw        string `json:"withdraw"`
+	Coin     string `json:"coin"`
+	Frozen   string `json:"frozen"`
+	Free     string `json:"free"`
+	Withdraw string `json:"withdraw"`
 }
 
+// GetAllCoinsBalanceRequest specifies the account, member, and optional coin to query.
 type GetAllCoinsBalanceRequest struct {
 	AccountType AccountType `json:"accountType"`
 	MemberID    string      `json:"memberId,omitempty"`
 	Coin        string      `json:"coin,omitempty"`
 }
 
+// AllCoinsBalanceResponse contains balances for every requested coin.
 type AllCoinsBalanceResponse struct {
 	AccountType AccountType   `json:"accountType"`
 	MemberID    string        `json:"memberId"`
 	Balance     []CoinBalance `json:"balance"`
 }
 
+// GetSingleCoinBalanceRequest specifies one coin balance to query.
 type GetSingleCoinBalanceRequest struct {
 	AccountType AccountType `json:"accountType"`
 	Coin        string      `json:"coin"`
 	MemberID    string      `json:"memberId,omitempty"`
 }
 
+// SingleCoinBalanceResponse contains the requested coin balance.
 type SingleCoinBalanceResponse struct {
 	AccountType AccountType `json:"accountType"`
 	BizType     int         `json:"bizType"`
@@ -127,6 +144,7 @@ type SingleCoinBalanceResponse struct {
 	Balance     CoinBalance `json:"balance"`
 }
 
+// GetInternalTransferRecordsRequest filters internal transfer records.
 type GetInternalTransferRecordsRequest struct {
 	TransferID string         `json:"transferId,omitempty"`
 	Coin       string         `json:"coin,omitempty"`
@@ -137,11 +155,13 @@ type GetInternalTransferRecordsRequest struct {
 	Cursor     string         `json:"cursor,omitempty"`
 }
 
+// InternalTransferRecordsResponse contains internal transfer records.
 type InternalTransferRecordsResponse struct {
 	List           []TransferRecord `json:"list"`
 	NextPageCursor string           `json:"nextPageCursor"`
 }
 
+// TransferRecord describes an internal transfer.
 type TransferRecord struct {
 	TransferID      string         `json:"transferId"`
 	Coin            string         `json:"coin"`
@@ -152,10 +172,12 @@ type TransferRecord struct {
 	Status          TransferStatus `json:"status"`
 }
 
+// GetSubUIDListResponse contains sub-account member identifiers.
 type GetSubUIDListResponse struct {
 	SubMemberIds []string `json:"subMemberIds"`
 }
 
+// CreateInternalTransferRequest specifies a transfer between the caller's accounts.
 type CreateInternalTransferRequest struct {
 	TransferID      string      `json:"transferId"`
 	Coin            string      `json:"coin"`
@@ -164,10 +186,12 @@ type CreateInternalTransferRequest struct {
 	ToAccountType   AccountType `json:"toAccountType"`
 }
 
+// CreateInternalTransferResponse confirms an internal transfer request.
 type CreateInternalTransferResponse struct {
 	TransferID string `json:"transferId"`
 }
 
+// CreateSubaccountTransferRequest specifies a transfer between sub-accounts.
 type CreateSubaccountTransferRequest struct {
 	TransferID      string      `json:"transferId"`
 	Coin            string      `json:"coin"`
@@ -178,23 +202,27 @@ type CreateSubaccountTransferRequest struct {
 	ToAccountType   AccountType `json:"toAccountType"`
 }
 
+// CreateSubaccountTransferResponse confirms a sub-account transfer request.
 type CreateSubaccountTransferResponse struct {
 	TransferID string `json:"transferId"`
 }
 
+// GetDepositRecordsRequest filters deposit records.
 type GetDepositRecordsRequest struct {
-	Coin      string        `json:"coin,omitempty"`
-	StartTime int64         `json:"startTime,omitempty"`
-	EndTime   int64         `json:"endTime,omitempty"`
-	Limit     int           `json:"limit,omitempty"`
-	Cursor    string        `json:"cursor,omitempty"`
+	Coin      string `json:"coin,omitempty"`
+	StartTime int64  `json:"startTime,omitempty"`
+	EndTime   int64  `json:"endTime,omitempty"`
+	Limit     int    `json:"limit,omitempty"`
+	Cursor    string `json:"cursor,omitempty"`
 }
 
+// DepositRecordsResponse contains deposit records.
 type DepositRecordsResponse struct {
 	Rows           []DepositRecord `json:"rows"`
 	NextPageCursor string          `json:"nextPageCursor"`
 }
 
+// DepositRecord describes a blockchain deposit.
 type DepositRecord struct {
 	Coin          string        `json:"coin"`
 	Chain         string        `json:"chain"`
@@ -210,21 +238,24 @@ type DepositRecord struct {
 	BlockHash     string        `json:"blockHash"`
 }
 
+// GetWithdrawalRecordsRequest filters withdrawal records.
 type GetWithdrawalRecordsRequest struct {
-	WithdrawID   string         `json:"withdrawId,omitempty"`
-	Coin         string         `json:"coin,omitempty"`
-	WithdrawType int            `json:"withdrawType,omitempty"`
-	StartTime    int64          `json:"startTime,omitempty"`
-	EndTime      int64          `json:"endTime,omitempty"`
-	Limit        int            `json:"limit,omitempty"`
-	Cursor       string         `json:"cursor,omitempty"`
+	WithdrawID   string `json:"withdrawId,omitempty"`
+	Coin         string `json:"coin,omitempty"`
+	WithdrawType int    `json:"withdrawType,omitempty"`
+	StartTime    int64  `json:"startTime,omitempty"`
+	EndTime      int64  `json:"endTime,omitempty"`
+	Limit        int    `json:"limit,omitempty"`
+	Cursor       string `json:"cursor,omitempty"`
 }
 
+// WithdrawalRecordsResponse contains withdrawal records.
 type WithdrawalRecordsResponse struct {
 	Rows           []WithdrawalRecord `json:"rows"`
 	NextPageCursor string             `json:"nextPageCursor"`
 }
 
+// WithdrawalRecord describes a withdrawal request.
 type WithdrawalRecord struct {
 	WithdrawID   string         `json:"withdrawId"`
 	TxID         string         `json:"txID"`
@@ -240,33 +271,38 @@ type WithdrawalRecord struct {
 	UpdateTime   string         `json:"updateTime"`
 }
 
+// GetCoinInfoRequest optionally limits coin metadata to one coin.
 type GetCoinInfoRequest struct {
 	Coin string `json:"coin,omitempty"`
 }
 
+// CoinInfoResponse contains coin and chain metadata.
 type CoinInfoResponse struct {
 	Rows []CoinInfo `json:"rows"`
 }
 
+// CoinInfo describes a coin and its supported chains.
 type CoinInfo struct {
-	Name           string       `json:"name"`
-	Coin           string       `json:"coin"`
-	RemainAmount   string       `json:"remainAmount"`
-	Chains         []ChainInfo  `json:"chains"`
+	Name         string      `json:"name"`
+	Coin         string      `json:"coin"`
+	RemainAmount string      `json:"remainAmount"`
+	Chains       []ChainInfo `json:"chains"`
 }
 
+// ChainInfo describes deposit and withdrawal support for one chain.
 type ChainInfo struct {
-	ChainType              string `json:"chainType"`
-	Confirmation           string `json:"confirmation"`
-	WithdrawFee            string `json:"withdrawFee"`
-	DepositMin             string `json:"depositMin"`
-	WithdrawMin            string `json:"withdrawMin"`
-	Chain                  string `json:"chain"`
-	ChainDeposit           string `json:"chainDeposit"`
-	ChainWithdraw          string `json:"chainWithdraw"`
-	MinAccuracy            string `json:"minAccuracy"`
+	ChainType     string `json:"chainType"`
+	Confirmation  string `json:"confirmation"`
+	WithdrawFee   string `json:"withdrawFee"`
+	DepositMin    string `json:"depositMin"`
+	WithdrawMin   string `json:"withdrawMin"`
+	Chain         string `json:"chain"`
+	ChainDeposit  string `json:"chainDeposit"`
+	ChainWithdraw string `json:"chainWithdraw"`
+	MinAccuracy   string `json:"minAccuracy"`
 }
 
+// WithdrawRequest specifies a blockchain withdrawal.
 type WithdrawRequest struct {
 	Coin        string      `json:"coin"`
 	Chain       string      `json:"chain"`
@@ -278,18 +314,22 @@ type WithdrawRequest struct {
 	AccountType AccountType `json:"accountType,omitempty"`
 }
 
+// WithdrawResponse contains the identifier of a created withdrawal.
 type WithdrawResponse struct {
 	ID string `json:"id"`
 }
 
+// CancelWithdrawalRequest identifies a withdrawal to cancel.
 type CancelWithdrawalRequest struct {
 	ID string `json:"id"`
 }
 
+// CancelWithdrawalResponse reports the result of a withdrawal cancellation.
 type CancelWithdrawalResponse struct {
 	Status int `json:"status"`
 }
 
+// GetCoinExchangeHistory returns coin exchange records matching req.
 func (s *AssetService) GetCoinExchangeHistory(ctx context.Context, req *GetCoinExchangeHistoryRequest) (*CoinExchangeHistoryResponse, error) {
 	params := map[string]interface{}{}
 
@@ -319,6 +359,7 @@ func (s *AssetService) GetCoinExchangeHistory(ctx context.Context, req *GetCoinE
 	return &result, nil
 }
 
+// GetDeliveryRecord returns delivery records matching req.
 func (s *AssetService) GetDeliveryRecord(ctx context.Context, req *GetDeliveryRecordRequest) (*DeliveryRecordResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,
@@ -350,6 +391,7 @@ func (s *AssetService) GetDeliveryRecord(ctx context.Context, req *GetDeliveryRe
 	return &result, nil
 }
 
+// GetSettlementRecord returns settlement records matching req.
 func (s *AssetService) GetSettlementRecord(ctx context.Context, req *GetSettlementRecordRequest) (*SettlementRecordResponse, error) {
 	params := map[string]interface{}{
 		"category": req.Category,
@@ -384,6 +426,7 @@ func (s *AssetService) GetSettlementRecord(ctx context.Context, req *GetSettleme
 	return &result, nil
 }
 
+// GetAssetInfo returns asset information for the requested account.
 func (s *AssetService) GetAssetInfo(ctx context.Context, req *GetAssetInfoRequest) (*AssetInfoResponse, error) {
 	params := map[string]interface{}{
 		"accountType": req.AccountType,
@@ -406,6 +449,7 @@ func (s *AssetService) GetAssetInfo(ctx context.Context, req *GetAssetInfoReques
 	return &result, nil
 }
 
+// GetAllCoinsBalance returns balances for all requested coins.
 func (s *AssetService) GetAllCoinsBalance(ctx context.Context, req *GetAllCoinsBalanceRequest) (*AllCoinsBalanceResponse, error) {
 	params := map[string]interface{}{
 		"accountType": req.AccountType,
@@ -431,6 +475,7 @@ func (s *AssetService) GetAllCoinsBalance(ctx context.Context, req *GetAllCoinsB
 	return &result, nil
 }
 
+// GetSingleCoinBalance returns the balance for one coin.
 func (s *AssetService) GetSingleCoinBalance(ctx context.Context, req *GetSingleCoinBalanceRequest) (*SingleCoinBalanceResponse, error) {
 	params := map[string]interface{}{
 		"accountType": req.AccountType,
@@ -454,6 +499,7 @@ func (s *AssetService) GetSingleCoinBalance(ctx context.Context, req *GetSingleC
 	return &result, nil
 }
 
+// GetInternalTransferRecords returns internal transfer records matching req.
 func (s *AssetService) GetInternalTransferRecords(ctx context.Context, req *GetInternalTransferRecordsRequest) (*InternalTransferRecordsResponse, error) {
 	params := map[string]interface{}{}
 
@@ -492,6 +538,7 @@ func (s *AssetService) GetInternalTransferRecords(ctx context.Context, req *GetI
 	return &result, nil
 }
 
+// GetSubUIDList returns member identifiers for the caller's sub-accounts.
 func (s *AssetService) GetSubUIDList(ctx context.Context) (*GetSubUIDListResponse, error) {
 	resp, err := s.client.doRequest(ctx, "GET", "/v3/private/asset/transfer/query-sub-member-list", nil, true)
 	if err != nil {
@@ -506,6 +553,7 @@ func (s *AssetService) GetSubUIDList(ctx context.Context) (*GetSubUIDListRespons
 	return &result, nil
 }
 
+// CreateInternalTransfer creates a transfer between the caller's accounts.
 func (s *AssetService) CreateInternalTransfer(ctx context.Context, req *CreateInternalTransferRequest) (*CreateInternalTransferResponse, error) {
 	params := map[string]interface{}{
 		"transferId":      req.TransferID,
@@ -528,6 +576,7 @@ func (s *AssetService) CreateInternalTransfer(ctx context.Context, req *CreateIn
 	return &result, nil
 }
 
+// CreateSubaccountTransfer creates a transfer between sub-accounts.
 func (s *AssetService) CreateSubaccountTransfer(ctx context.Context, req *CreateSubaccountTransferRequest) (*CreateSubaccountTransferResponse, error) {
 	params := map[string]interface{}{
 		"transferId":      req.TransferID,
@@ -552,6 +601,7 @@ func (s *AssetService) CreateSubaccountTransfer(ctx context.Context, req *Create
 	return &result, nil
 }
 
+// GetDepositRecords returns deposit records matching req.
 func (s *AssetService) GetDepositRecords(ctx context.Context, req *GetDepositRecordsRequest) (*DepositRecordsResponse, error) {
 	params := map[string]interface{}{}
 
@@ -584,6 +634,7 @@ func (s *AssetService) GetDepositRecords(ctx context.Context, req *GetDepositRec
 	return &result, nil
 }
 
+// GetWithdrawalRecords returns withdrawal records matching req.
 func (s *AssetService) GetWithdrawalRecords(ctx context.Context, req *GetWithdrawalRecordsRequest) (*WithdrawalRecordsResponse, error) {
 	params := map[string]interface{}{}
 
@@ -622,6 +673,7 @@ func (s *AssetService) GetWithdrawalRecords(ctx context.Context, req *GetWithdra
 	return &result, nil
 }
 
+// GetCoinInfo returns metadata for the requested coin or all coins.
 func (s *AssetService) GetCoinInfo(ctx context.Context, req *GetCoinInfoRequest) (*CoinInfoResponse, error) {
 	params := map[string]interface{}{}
 
@@ -642,6 +694,7 @@ func (s *AssetService) GetCoinInfo(ctx context.Context, req *GetCoinInfoRequest)
 	return &result, nil
 }
 
+// Withdraw creates a blockchain withdrawal request.
 func (s *AssetService) Withdraw(ctx context.Context, req *WithdrawRequest) (*WithdrawResponse, error) {
 	params := map[string]interface{}{
 		"coin":      req.Coin,
@@ -674,6 +727,7 @@ func (s *AssetService) Withdraw(ctx context.Context, req *WithdrawRequest) (*Wit
 	return &result, nil
 }
 
+// CancelWithdrawal cancels a pending withdrawal.
 func (s *AssetService) CancelWithdrawal(ctx context.Context, req *CancelWithdrawalRequest) (*CancelWithdrawalResponse, error) {
 	params := map[string]interface{}{
 		"id": req.ID,

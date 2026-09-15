@@ -15,7 +15,7 @@ func TestCategoryConstants(t *testing.T) {
 		{"Spot", CategorySpot, "spot"},
 		{"Option", CategoryOption, "option"},
 	}
-	
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if string(tt.category) != tt.expected {
@@ -34,7 +34,7 @@ func TestOrderSideConstants(t *testing.T) {
 		{"Buy", OrderSideBuy, "Buy"},
 		{"Sell", OrderSideSell, "Sell"},
 	}
-	
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if string(tt.side) != tt.expected {
@@ -53,7 +53,7 @@ func TestOrderTypeConstants(t *testing.T) {
 		{"Limit", OrderTypeLimit, "Limit"},
 		{"Market", OrderTypeMarket, "Market"},
 	}
-	
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if string(tt.orderType) != tt.expected {
@@ -81,7 +81,7 @@ func TestIntervalConstants(t *testing.T) {
 		{"1 week", Interval1w, "W"},
 		{"1 month", Interval1M, "M"},
 	}
-	
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if string(tt.interval) != tt.expected {

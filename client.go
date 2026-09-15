@@ -16,12 +16,15 @@ import (
 	"time"
 )
 
+// MainnetBaseURL, TestnetBaseURL, and DefaultRecvWindow configure default
+// client connectivity and request timing.
 const (
 	MainnetBaseURL    = "https://openapi.zoomex.com"
 	TestnetBaseURL    = "https://openapi-testnet.zoomex.com"
 	DefaultRecvWindow = 5000
 )
 
+// Client provides access to Zoomex REST API services.
 type Client struct {
 	apiKey     string
 	secretKey  string
@@ -36,8 +39,10 @@ type Client struct {
 	Asset    *AssetService
 }
 
+// ClientOption configures a Client created by NewClient.
 type ClientOption func(*Client)
 
+// WithTestnet selects the Zoomex testnet or mainnet REST endpoint.
 func WithTestnet(testnet bool) ClientOption {
 	return func(c *Client) {
 		if testnet {
@@ -48,30 +53,35 @@ func WithTestnet(testnet bool) ClientOption {
 	}
 }
 
+// WithAPIKey sets the API key used for authenticated requests.
 func WithAPIKey(apiKey string) ClientOption {
 	return func(c *Client) {
 		c.apiKey = apiKey
 	}
 }
 
+// WithSecretKey sets the secret key used to sign authenticated requests.
 func WithSecretKey(secretKey string) ClientOption {
 	return func(c *Client) {
 		c.secretKey = secretKey
 	}
 }
 
+// WithBaseURL overrides the REST API base URL.
 func WithBaseURL(baseURL string) ClientOption {
 	return func(c *Client) {
 		c.baseURL = strings.TrimRight(baseURL, "/")
 	}
 }
 
+// WithHTTPClient sets the HTTP client used to make REST requests.
 func WithHTTPClient(httpClient *http.Client) ClientOption {
 	return func(c *Client) {
 		c.httpClient = httpClient
 	}
 }
 
+// WithRecvWindow sets the receive window, in milliseconds, for authenticated requests.
 func WithRecvWindow(recvWindow int64) ClientOption {
 	return func(c *Client) {
 		if recvWindow > 0 {
@@ -80,6 +90,7 @@ func WithRecvWindow(recvWindow int64) ClientOption {
 	}
 }
 
+// NewClient creates a Client with the supplied options and initialized services.
 func NewClient(options ...ClientOption) *Client {
 	client := &Client{
 		baseURL:    MainnetBaseURL,
@@ -103,6 +114,7 @@ func NewClient(options ...ClientOption) *Client {
 	return client
 }
 
+// Response is the common envelope returned by the Zoomex REST API.
 type Response struct {
 	RetCode    int             `json:"retCode"`
 	RetMsg     string          `json:"retMsg"`
